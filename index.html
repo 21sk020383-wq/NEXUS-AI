@@ -269,29 +269,87 @@ function okSign(h,f){
  );
 }
 
+
 function classify(f){
 
- const {thumb,index,middle,ring,pinky}=f;
+    const {
+        thumb,
+        index,
+        middle,
+        ring,
+        pinky
+    } = f;
 
- if(thumb&&index&&middle&&ring&&pinky)return "HOME";
+    // MUSIC: exactly 3 fingers
+    if(
+        thumb === false &&
+        index === true &&
+        middle === true &&
+        ring === true &&
+        pinky === false
+    ){
+        return "MUSIC";
+    }
 
- if(!thumb&&index&&middle&&ring&&pinky)return "CONFIRM";
- if(!thumb && index && middle && ring && !pinky)
-    return "MUSIC";
+    // PRESENTATION: exactly 4 fingers
+    if(
+        thumb === false &&
+        index === true &&
+        middle === true &&
+        ring === true &&
+        pinky === true
+    ){
+        return "PRESENTATION";
+    }
 
-if(!thumb && index && middle && ring && pinky)
-    return "PRESENTATION";
+    // GOOGLE: index only
+    if(
+        thumb === false &&
+        index === true &&
+        middle === false &&
+        ring === false &&
+        pinky === false
+    ){
+        return "GOOGLE";
+    }
 
- if(!thumb&&index&&middle&&!ring&&!pinky)return "YOUTUBE";
+    // CANVA: thumb only
+    if(
+        thumb === true &&
+        index === false &&
+        middle === false &&
+        ring === false &&
+        pinky === false
+    ){
+        return "CANVA";
+    }
 
- if(!thumb&&index&&!middle&&!ring&&!pinky)return "GOOGLE";
+    // YOUTUBE: two fingers
+    if(
+        thumb === false &&
+        index === true &&
+        middle === true &&
+        ring === false &&
+        pinky === false
+    ){
+        return "YOUTUBE";
+    }
 
- if(thumb&&!index&&!middle&&!ring&&!pinky)return "CANVA";
+    // STOP: closed fist
+    if(
+        thumb === false &&
+        index === false &&
+        middle === false &&
+        ring === false &&
+        pinky === false
+    ){
+        return "STOP";
+    }
 
- if(!thumb&&!index&&!middle&&!ring&&!pinky)return "STOP";
-
- return "NONE";
+    // Anything else is not recognised
+    return "NONE";
 }
+
 
 function drawHand(h){
 
