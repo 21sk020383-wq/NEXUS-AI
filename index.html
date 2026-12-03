@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS AI</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #050816;
+    color: #00eaff;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+header {
+    padding: 25px;
+    border-bottom: 1px solid #00eaff;
+    text-shadow: 0 0 15px #00eaff;
+}
+
+h1 {
+    font-size: 42px;
+    letter-spacing: 8px;
+}
+
+main {
+    max-width: 1000px;
+    margin: auto;
+    padding: 20px;
+}
+
+.panel {
+    border: 1px solid #00eaff;
+    border-radius: 15px;
+    padding: 20px;
+    margin: 18px 0;
+    background: #0b1530;
+    box-shadow: 0 0 15px #003b55;
+}
+
+button {
+    background: #071d35;
+    color: #00eaff;
+    border: 1px solid #00eaff;
+    padding: 14px 20px;
+    margin: 7px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+button:hover {
+    background: #00eaff;
+    color: #050816;
+}
+
+#status {
+    color: #71ff9b;
+    font-size: 18px;
+}
+
+video {
+    width: 100%;
+    max-width: 480px;
+    border: 2px solid #00eaff;
+    border-radius: 12px;
+    transform: scaleX(-1);
+}
+
+.small {
+    color: #a8cbd6;
+    font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>NEXUS AI</h1>
+    <p>GESTURE CONTROLLED INTELLIGENT SYSTEM</p>
+    <p id="status">SYSTEM READY</p>
+</header>
+
+<main>
+
+<section class="panel">
+    <h2>CAMERA SYSTEM</h2>
+    <video id="camera" autoplay playsinline></video>
+    <p id="gesture">Gesture: Waiting</p>
+    <button onclick="startCamera()">START CAMERA</button>
+    <button onclick="stopCamera()">STOP CAMERA</button>
+    <p class="small">Camera access requires your permission.</p>
+</section>
+
+<section class="panel">
+    <h2>APPLICATION CONTROL</h2>
+    <button onclick="openSite('https://www.google.com')">GOOGLE</button>
+    <button onclick="openSite('https://www.youtube.com')">YOUTUBE</button>
+    <button onclick="openSite('https://www.canva.com')">CANVA</button>
+    <button onclick="openSite('https://www.office.com')">OFFICE</button>
+</section>
+
+<section class="panel">
+    <h2>MUSIC CONTROL</h2>
+    <button onclick="openMusic()">OPEN YOUTUBE MUSIC</button>
+    <button onclick="musicControl('play')">PLAY</button>
+    <button onclick="musicControl('pause')">PAUSE</button>
+    <button onclick="musicControl('next')">NEXT TRACK</button>
+    <p class="small">YouTube controls operate through the YouTube page.</p>
+</section>
+
+<section class="panel">
+    <h2>PRESENTATION CONTROL</h2>
+    <button onclick="presentation('next')">NEXT SLIDE</button>
+    <button onclick="presentation('previous')">PREVIOUS SLIDE</button>
+    <button onclick="presentation('start')">START SLIDESHOW</button>
+    <p class="small">Presentation keyboard shortcuts work when the presentation window is active.</p>
+</section>
+
+<section class="panel">
+    <h2>QUICK TOOLS</h2>
+    <button onclick="openSite('https://www.google.com/search?q=calculator')">CALCULATOR</button>
+    <button onclick="openSite('https://keep.google.com')">NOTES</button>
+    <button onclick="openSite('https://calendar.google.com')">CALENDAR</button>
+</section>
+
+</main>
+
+<script>
+let cameraStream = null;
+
+function setStatus(message) {
+    document.getElementById("status").textContent = message;
+}
+
+async function startCamera() {
+    try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
+        });
+
+        document.getElementById("camera").srcObject = cameraStream;
+        setStatus("CAMERA ONLINE");
+    } catch (error) {
+        setStatus("CAMERA ACCESS DENIED OR UNAVAILABLE");
+    }
+}
+
+function stopCamera() {
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+    }
+
+    document.getElementById("camera").srcObject = null;
+    setStatus("CAMERA OFFLINE");
+}
+
+function openSite(url) {
+    window.open(url, "_blank");
+}
+
+function openMusic() {
+    window.open("https://music.youtube.com", "_blank");
+}
+
+function musicControl(action) {
+    setStatus("OPEN YOUTUBE MUSIC TO USE " + action.toUpperCase());
+}
+
+function presentation(action) {
+    if (action === "next") {
+        setStatus("NEXT SLIDE: FOCUS YOUR PRESENTATION WINDOW");
+        return;
+    }
+
+    if (action === "previous") {
+        setStatus("PREVIOUS SLIDE: FOCUS YOUR PRESENTATION WINDOW");
+        return;
+    }
+
+    if (action === "start") {
+        setStatus("OPEN YOUR PRESENTATION AND START SLIDESHOW");
+    }
+}
+</script>
+
+</body>
+</html>
