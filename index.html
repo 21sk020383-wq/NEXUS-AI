@@ -4,79 +4,102 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI</title>
+<title>NEXUS AI - Hand Tracking</title>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
-    background: #050816;
+    background: #030817;
     color: #00eaff;
     font-family: Arial, sans-serif;
     text-align: center;
 }
 
 header {
-    padding: 25px;
+    padding: 22px;
     border-bottom: 1px solid #00eaff;
-    text-shadow: 0 0 15px #00eaff;
+    text-shadow: 0 0 12px #00eaff;
 }
 
 h1 {
-    font-size: 42px;
-    letter-spacing: 8px;
+    font-size: 40px;
+    letter-spacing: 7px;
 }
 
 main {
-    max-width: 1000px;
+    max-width: 850px;
     margin: auto;
-    padding: 20px;
+    padding: 15px;
 }
 
 .panel {
+    background: #0b1530;
     border: 1px solid #00eaff;
     border-radius: 15px;
     padding: 20px;
     margin: 18px 0;
-    background: #0b1530;
     box-shadow: 0 0 15px #003b55;
 }
+
+.camera {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+    margin: auto;
+    aspect-ratio: 4 / 3;
+    background: #000;
+    overflow: hidden;
+    border: 2px solid #00eaff;
+    border-radius: 12px;
+}
+
+video, canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+}
+
+canvas { pointer-events: none; }
 
 button {
     background: #071d35;
     color: #00eaff;
     border: 1px solid #00eaff;
-    padding: 14px 20px;
+    padding: 13px 19px;
     margin: 7px;
     border-radius: 8px;
     cursor: pointer;
-    font-size: 15px;
 }
 
 button:hover {
     background: #00eaff;
-    color: #050816;
+    color: #030817;
 }
 
 #status {
-    color: #71ff9b;
+    color: #70ff9b;
     font-size: 18px;
 }
 
-video {
-    width: 100%;
-    max-width: 480px;
-    border: 2px solid #00eaff;
-    border-radius: 12px;
-    transform: scaleX(-1);
+#gesture {
+    font-size: 24px;
+    font-weight: bold;
 }
 
-.small {
+#selected {
+    font-size: 25px;
+    color: #fff;
+}
+
+.info {
     color: #a8cbd6;
     font-size: 13px;
+    line-height: 1.6;
 }
 </style>
 </head>
@@ -85,113 +108,374 @@ video {
 
 <header>
     <h1>NEXUS AI</h1>
-    <p>GESTURE CONTROLLED INTELLIGENT SYSTEM</p>
+    <p>INTELLIGENT HAND TRACKING SYSTEM</p>
     <p id="status">SYSTEM READY</p>
 </header>
 
 <main>
 
 <section class="panel">
-    <h2>CAMERA SYSTEM</h2>
-    <video id="camera" autoplay playsinline></video>
-    <p id="gesture">Gesture: Waiting</p>
-    <button onclick="startCamera()">START CAMERA</button>
-    <button onclick="stopCamera()">STOP CAMERA</button>
-    <p class="small">Camera access requires your permission.</p>
+    <h2>LIVE HAND TRACKING</h2>
+
+    <div class="camera">
+        <video id="camera" autoplay playsinline muted></video>
+        <canvas id="overlay"></canvas>
+    </div>
+
+    <p id="gesture">NO HAND DETECTED</p>
+    <p id="fingerCount">Fingers: 0</p>
+
+    <button id="startBtn" onclick="startNexus()">START NEXUS</button>
+    <button onclick="stopNexus()">STOP CAMERA</button>
+
+    <p class="info">
+        Show one hand clearly in front of your webcam.
+        Keep your fingers separated and your palm facing the camera.
+    </p>
 </section>
 
 <section class="panel">
-    <h2>APPLICATION CONTROL</h2>
-    <button onclick="openSite('https://www.google.com')">GOOGLE</button>
-    <button onclick="openSite('https://www.youtube.com')">YOUTUBE</button>
-    <button onclick="openSite('https://www.canva.com')">CANVA</button>
-    <button onclick="openSite('https://www.office.com')">OFFICE</button>
+    <h2>APPLICATION SELECTION</h2>
+
+    <p id="selected">Selected: NONE</p>
+
+    <p class="info">
+        1 finger = Google<br>
+        2 fingers = YouTube<br>
+        3 fingers = Canva<br>
+        4 fingers = PowerPoint
+    </p>
+
+    <button onclick="openSelected()">OPEN SELECTED APPLICATION</button>
 </section>
 
 <section class="panel">
-    <h2>MUSIC CONTROL</h2>
-    <button onclick="openMusic()">OPEN YOUTUBE MUSIC</button>
-    <button onclick="musicControl('play')">PLAY</button>
-    <button onclick="musicControl('pause')">PAUSE</button>
-    <button onclick="musicControl('next')">NEXT TRACK</button>
-    <p class="small">YouTube controls operate through the YouTube page.</p>
-</section>
-
-<section class="panel">
-    <h2>PRESENTATION CONTROL</h2>
-    <button onclick="presentation('next')">NEXT SLIDE</button>
-    <button onclick="presentation('previous')">PREVIOUS SLIDE</button>
-    <button onclick="presentation('start')">START SLIDESHOW</button>
-    <p class="small">Presentation keyboard shortcuts work when the presentation window is active.</p>
-</section>
-
-<section class="panel">
-    <h2>QUICK TOOLS</h2>
-    <button onclick="openSite('https://www.google.com/search?q=calculator')">CALCULATOR</button>
-    <button onclick="openSite('https://keep.google.com')">NOTES</button>
-    <button onclick="openSite('https://calendar.google.com')">CALENDAR</button>
+    <h2>GESTURE RECOGNITION</h2>
+    <p>✊ Fist – Stop</p>
+    <p>✋ Open palm – Music mode</p>
+    <p>👍 Thumbs up – Confirm selection</p>
+    <p>☝️ One finger – Google</p>
+    <p>✌️ Two fingers – YouTube</p>
+    <p>3 fingers – Canva</p>
+    <p>4 fingers – PowerPoint</p>
 </section>
 
 </main>
 
-<script>
-let cameraStream = null;
+<script type="module">
+
+import {
+    HandLandmarker,
+    FilesetResolver
+} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const video = document.getElementById("camera");
+const canvas = document.getElementById("overlay");
+const ctx = canvas.getContext("2d");
+
+const statusText = document.getElementById("status");
+const gestureText = document.getElementById("gesture");
+const fingerText = document.getElementById("fingerCount");
+const selectedText = document.getElementById("selected");
+
+let landmarker = null;
+let stream = null;
+let running = false;
+let selectedApp = null;
+
+let previousGesture = "";
+let candidateGesture = "";
+let candidateSince = 0;
+let lastTrigger = 0;
+
+const apps = {
+    1: { name: "GOOGLE", url: "https://www.google.com" },
+    2: { name: "YOUTUBE", url: "https://www.youtube.com" },
+    3: { name: "CANVA", url: "https://www.canva.com" },
+    4: { name: "POWERPOINT", url: "https://www.office.com" }
+};
 
 function setStatus(message) {
-    document.getElementById("status").textContent = message;
+    statusText.textContent = message;
 }
 
-async function startCamera() {
+function distance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+async function loadAI() {
+    setStatus("LOADING HAND TRACKING AI...");
+
+    const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+    );
+
+    landmarker = await HandLandmarker.createFromOptions(
+        vision,
+        {
+            baseOptions: {
+                modelAssetPath:
+                "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+                delegate: "GPU"
+            },
+            runningMode: "VIDEO",
+            numHands: 1
+        }
+    );
+
+    setStatus("HAND TRACKING AI READY");
+}
+
+async function startNexus() {
     try {
-        cameraStream = await navigator.mediaDevices.getUserMedia({
-            video: true,
+        if (running) return;
+
+        setStatus("STARTING NEXUS...");
+
+        if (!landmarker) {
+            await loadAI();
+        }
+
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: "user",
+                width: 640,
+                height: 480
+            },
             audio: false
         });
 
-        document.getElementById("camera").srcObject = cameraStream;
-        setStatus("CAMERA ONLINE");
+        video.srcObject = stream;
+
+        await new Promise(resolve => {
+            video.onloadedmetadata = resolve;
+        });
+
+        await video.play();
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        running = true;
+        previousGesture = "";
+        candidateGesture = "";
+
+        setStatus("SYSTEM ONLINE - SHOW YOUR HAND");
+
+        requestAnimationFrame(trackHands);
+
     } catch (error) {
-        setStatus("CAMERA ACCESS DENIED OR UNAVAILABLE");
+        console.error(error);
+        setStatus("ERROR: " + error.message);
+        gestureText.textContent = "CAMERA OR AI ERROR";
     }
 }
 
-function stopCamera() {
-    if (cameraStream) {
-        cameraStream.getTracks().forEach(track => track.stop());
-        cameraStream = null;
+function countFingers(hand) {
+
+    let count = 0;
+
+    // Thumb detection
+    const thumbExtended =
+        distance(hand[4], hand[5]) >
+        distance(hand[3], hand[5]) * 1.15;
+
+    if (thumbExtended) count++;
+
+    // Index, middle, ring and little fingers
+    const fingerPairs = [
+        [8, 6],
+        [12, 10],
+        [16, 14],
+        [20, 18]
+    ];
+
+    for (const [tip, joint] of fingerPairs) {
+        if (hand[tip].y < hand[joint].y - 0.015) {
+            count++;
+        }
     }
 
-    document.getElementById("camera").srcObject = null;
-    setStatus("CAMERA OFFLINE");
+    return {
+        count,
+        thumbExtended
+    };
 }
 
-function openSite(url) {
-    window.open(url, "_blank");
+function classifyGesture(hand, result) {
+
+    const fingers = countFingers(hand);
+    const count = fingers.count;
+
+    const otherFingersCurled =
+        hand[8].y > hand[6].y &&
+        hand[12].y > hand[10].y &&
+        hand[16].y > hand[14].y &&
+        hand[20].y > hand[18].y;
+
+    if (fingers.thumbExtended && otherFingersCurled) {
+        return "THUMBS UP";
+    }
+
+    if (count === 0) return "FIST";
+    if (count === 5) return "OPEN PALM";
+
+    return count + " FINGERS";
 }
 
-function openMusic() {
-    window.open("https://music.youtube.com", "_blank");
+function drawHand(hand) {
+
+    const connections = [
+        [0,1],[1,2],[2,3],[3,4],
+        [0,5],[5,6],[6,7],[7,8],
+        [5,9],[9,10],[10,11],[11,12],
+        [9,13],[13,14],[14,15],[15,16],
+        [13,17],[17,18],[18,19],[19,20],
+        [0,17]
+    ];
+
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#00eaff";
+
+    for (const [a,b] of connections) {
+        ctx.beginPath();
+        ctx.moveTo(
+            hand[a].x * canvas.width,
+            hand[a].y * canvas.height
+        );
+        ctx.lineTo(
+            hand[b].x * canvas.width,
+            hand[b].y * canvas.height
+        );
+        ctx.stroke();
+    }
+
+    for (const point of hand) {
+        ctx.beginPath();
+        ctx.arc(
+            point.x * canvas.width,
+            point.y * canvas.height,
+            5, 0, Math.PI * 2
+        );
+        ctx.fillStyle = "#70ff9b";
+        ctx.fill();
+    }
 }
 
-function musicControl(action) {
-    setStatus("OPEN YOUTUBE MUSIC TO USE " + action.toUpperCase());
-}
+function processGesture(gesture, count) {
 
-function presentation(action) {
-    if (action === "next") {
-        setStatus("NEXT SLIDE: FOCUS YOUR PRESENTATION WINDOW");
+    const now = performance.now();
+
+    if (gesture !== candidateGesture) {
+        candidateGesture = gesture;
+        candidateSince = now;
         return;
     }
 
-    if (action === "previous") {
-        setStatus("PREVIOUS SLIDE: FOCUS YOUR PRESENTATION WINDOW");
+    if (now - candidateSince < 650) return;
+    if (gesture === previousGesture) return;
+    if (now - lastTrigger < 1200) return;
+
+    previousGesture = gesture;
+    lastTrigger = now;
+
+    gestureText.textContent = gesture + " DETECTED";
+
+    if (count >= 1 && count <= 4) {
+        selectedApp = apps[count];
+        selectedText.textContent =
+            "Selected: " + selectedApp.name;
+        setStatus(selectedApp.name + " SELECTED");
+    }
+
+    else if (gesture === "THUMBS UP") {
+        setStatus(
+            selectedApp
+            ? "SELECTION CONFIRMED: " + selectedApp.name
+            : "SELECT AN APPLICATION FIRST"
+        );
+    }
+
+    else if (gesture === "OPEN PALM") {
+        setStatus("MUSIC MODE GESTURE DETECTED");
+    }
+
+    else if (gesture === "FIST") {
+        setStatus("STOP GESTURE DETECTED");
+    }
+}
+
+function trackHands() {
+
+    if (!running) return;
+
+    if (video.readyState >= 2) {
+
+        const result = landmarker.detectForVideo(
+            video,
+            performance.now()
+        );
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (result.landmarks && result.landmarks.length > 0) {
+
+            const hand = result.landmarks[0];
+
+            drawHand(hand);
+
+            const info = countFingers(hand);
+            const gesture = classifyGesture(hand, result);
+
+            fingerText.textContent =
+                "Fingers detected: " + info.count;
+
+            processGesture(gesture, info.count);
+
+        } else {
+
+            gestureText.textContent = "NO HAND DETECTED";
+            fingerText.textContent = "Fingers: 0";
+
+            previousGesture = "";
+            candidateGesture = "";
+        }
+    }
+
+    requestAnimationFrame(trackHands);
+}
+
+function stopNexus() {
+
+    running = false;
+
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+    }
+
+    video.srcObject = null;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    gestureText.textContent = "CAMERA STOPPED";
+    fingerText.textContent = "Fingers: 0";
+
+    setStatus("SYSTEM OFFLINE");
+}
+
+window.startNexus = startNexus;
+window.stopNexus = stopNexus;
+
+window.openSelected = function() {
+
+    if (!selectedApp) {
+        setStatus("SELECT AN APPLICATION FIRST");
         return;
     }
 
-    if (action === "start") {
-        setStatus("OPEN YOUR PRESENTATION AND START SLIDESHOW");
-    }
-}
+    window.open(selectedApp.url, "_blank");
+};
+
 </script>
 
 </body>
