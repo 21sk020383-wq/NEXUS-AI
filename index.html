@@ -276,8 +276,11 @@ function classify(f){
  if(thumb&&index&&middle&&ring&&pinky)return "HOME";
 
  if(!thumb&&index&&middle&&ring&&pinky)return "CONFIRM";
+ if(!thumb && index && middle && ring && !pinky)
+    return "MUSIC";
 
- if(!thumb&&index&&middle&&ring&&!pinky)return "PRESENTATION";
+if(!thumb && index && middle && ring && pinky)
+    return "PRESENTATION";
 
  if(!thumb&&index&&middle&&!ring&&!pinky)return "YOUTUBE";
 
