@@ -103,7 +103,7 @@ placeholder="Paste YouTube video or playlist URL">
 GESTURES: Index = Play/Pause |
 Two fingers = Next |
 Thumb only = Previous |
-Fist = Pause |
+Fist = Stop and Home |
 Open palm = Home
 </p>
 </div>
@@ -113,7 +113,7 @@ Open palm = Home
 <div class="panel" id="presentationPanel">
 <h2>📊 NEXUS PRESENTATION MODE</h2>
 
-<p>Paste a Google Slides embed URL.</p>
+<p>Paste a Google Slides URL.</p>
 
 <input id="slideURL"
 placeholder="Paste Google Slides presentation URL">
@@ -131,7 +131,7 @@ placeholder="Paste Google Slides presentation URL">
 GESTURES: Index = Next |
 Two fingers = Previous |
 OK sign = Start |
-Fist = Exit |
+Fist = Stop and Home |
 Open palm = Home
 </p>
 </div>
@@ -175,9 +175,16 @@ function setStatus(s){
 
 function showMode(name){
  mode=name;
- $("homePanel").style.display=name==="HOME"?"block":"none";
- $("musicPanel").style.display=name==="MUSIC"?"block":"none";
- $("presentationPanel").style.display=name==="PRESENTATION"?"block":"none";
+
+ $("homePanel").style.display=
+ name==="HOME"?"block":"none";
+
+ $("musicPanel").style.display=
+ name==="MUSIC"?"block":"none";
+
+ $("presentationPanel").style.display=
+ name==="PRESENTATION"?"block":"none";
+
  $("action").textContent=name+" MODE ACTIVE";
 }
 
@@ -185,6 +192,7 @@ function home(){
  showMode("HOME");
  slideshowStarted=false;
  $("gesture").textContent="NEXUS HOME";
+ $("action").textContent="HOME ACTIVE. Ready for another gesture.";
 }
 
 function dist(a,b){
@@ -192,6 +200,7 @@ function dist(a,b){
 }
 
 function fingerExtended(hand,mcp,pip,tip){
+
  const wrist=hand[0];
  const base=hand[mcp];
  const joint=hand[pip];
@@ -215,15 +224,10 @@ function fingerExtended(hand,mcp,pip,tip){
  return tipProjection>jointProjection+0.025;
 }
 
-// Improved thumb-only recognition.
-// Uses the thumb's distance from the index base,
-// thumb joint and direction of extension.
-
 function thumbExtended(h){
 
  const wrist=h[0];
  const thumbCMC=h[1];
- const thumbMCP=h[2];
  const thumbIP=h[3];
  const thumbTip=h[4];
  const indexMCP=h[5];
@@ -269,87 +273,47 @@ function okSign(h,f){
  );
 }
 
-
 function classify(f){
 
-    const {
-        thumb,
-        index,
-        middle,
-        ring,
-        pinky
-    } = f;
+ const {thumb,index,middle,ring,pinky}=f;
 
-    // MUSIC: exactly 3 fingers
-    if(
-        thumb === false &&
-        index === true &&
-        middle === true &&
-        ring === true &&
-        pinky === false
-    ){
-        return "MUSIC";
-    }
+ // HOME: five fingers
+ if(thumb && index && middle && ring && pinky){
+  return "HOME";
+ }
 
-    // PRESENTATION: exactly 4 fingers
-    if(
-        thumb === false &&
-        index === true &&
-        middle === true &&
-        ring === true &&
-        pinky === true
-    ){
-        return "PRESENTATION";
-    }
+ // PRESENTATION: four fingers, thumb folded
+ if(!thumb && index && middle && ring && pinky){
+  return "PRESENTATION";
+ }
 
-    // GOOGLE: index only
-    if(
-        thumb === false &&
-        index === true &&
-        middle === false &&
-        ring === false &&
-        pinky === false
-    ){
-        return "GOOGLE";
-    }
+ // MUSIC: thumb and index
+ if(thumb && index && !middle && !ring && !pinky){
+  return "MUSIC";
+ }
 
-    // CANVA: thumb only
-    if(
-        thumb === true &&
-        index === false &&
-        middle === false &&
-        ring === false &&
-        pinky === false
-    ){
-        return "CANVA";
-    }
+ // GOOGLE: index only
+ if(!thumb && index && !middle && !ring && !pinky){
+  return "GOOGLE";
+ }
 
-    // YOUTUBE: two fingers
-    if(
-        thumb === false &&
-        index === true &&
-        middle === true &&
-        ring === false &&
-        pinky === false
-    ){
-        return "YOUTUBE";
-    }
+ // CANVA: thumb only
+ if(thumb && !index && !middle && !ring && !pinky){
+  return "CANVA";
+ }
 
-    // STOP: closed fist
-    if(
-        thumb === false &&
-        index === false &&
-        middle === false &&
-        ring === false &&
-        pinky === false
-    ){
-        return "STOP";
-    }
+ // YOUTUBE: two fingers
+ if(!thumb && index && middle && !ring && !pinky){
+  return "YOUTUBE";
+ }
 
-    // Anything else is not recognised
-    return "NONE";
+ // STOP: closed fist
+ if(!thumb && !index && !middle && !ring && !pinky){
+  return "STOP";
+ }
+
+ return "NONE";
 }
-
 
 function drawHand(h){
 
@@ -383,7 +347,7 @@ function drawHand(h){
  });
 }
 
-// YouTube player
+// YOUTUBE PLAYER
 
 function loadYouTubeAPI(){
 
@@ -525,7 +489,7 @@ function musicPrevious(){
  }
 }
 
-// Presentation controls
+// PRESENTATION CONTROLS
 
 function loadPresentation(){
 
@@ -576,8 +540,6 @@ function startSlides(){
  }
 
  slideshowStarted=true;
-
- // Enter presentation view in the embedded Slides player.
  slideFrame.focus();
 
  $("action").textContent=
@@ -604,60 +566,80 @@ function exitSlides(){
  $("action").textContent="Presentation mode stopped.";
 }
 
-// Mode-specific gesture actions
+// GESTURE COMMAND SYSTEM
 
 function executeGesture(g){
 
- if(mode==="MUSIC"){
+ // GLOBAL HOME COMMAND
+ if(g==="HOME"){
+  if(mode==="MUSIC"&&ytPlayer){
+   ytPlayer.pauseVideo();
+  }
+  if(mode==="PRESENTATION"){
+   exitSlides();
+  }
+  home();
+  return;
+ }
 
+ // GLOBAL STOP COMMAND
+ if(g==="STOP"){
+  if(mode==="MUSIC"&&ytPlayer){
+   ytPlayer.pauseVideo();
+  }
+  if(mode==="PRESENTATION"){
+   exitSlides();
+  }
+
+  home();
+
+  $("action").textContent=
+   "Mode stopped. NEXUS is ready for another gesture.";
+  return;
+ }
+
+ // GLOBAL MODE SWITCHES
+ if(g==="MUSIC"){
+  showMode("MUSIC");
+  loadYouTubeAPI();
+  $("action").textContent="MUSIC MODE ACTIVE.";
+  return;
+ }
+
+ if(g==="PRESENTATION"){
+  showMode("PRESENTATION");
+  $("action").textContent="PRESENTATION MODE ACTIVE.";
+  return;
+ }
+
+ // MUSIC MODE
+ if(mode==="MUSIC"){
   if(g==="GOOGLE")musicPlayPause();
   else if(g==="YOUTUBE")musicNext();
   else if(g==="CANVA")musicPrevious();
-  else if(g==="STOP"){
-   if(ytPlayer)ytPlayer.pauseVideo();
-   $("action").textContent="Music stopped.";
-  }
-  else if(g==="HOME")home();
-
   return;
  }
 
+ // PRESENTATION MODE
  if(mode==="PRESENTATION"){
-
   if(g==="GOOGLE")nextSlide();
   else if(g==="YOUTUBE")previousSlide();
   else if(g==="CONFIRM")startSlides();
-  else if(g==="STOP")exitSlides();
-  else if(g==="HOME")home();
-
   return;
  }
 
- // Main dashboard actions
+ // HOME APPLICATIONS
+ if(mode==="HOME"){
 
- if(g==="GOOGLE"){
-  window.location.href="https://www.google.com/";
- }
-
- else if(g==="CANVA"){
-  window.location.href="https://www.canva.com/";
- }
-
- else if(g==="YOUTUBE"){
-  window.location.href="https://www.youtube.com/";
- }
-
- else if(g==="MUSIC"){
-  showMode("MUSIC");
-  loadYouTubeAPI();
- }
-
- else if(g==="PRESENTATION"){
-  showMode("PRESENTATION");
- }
-
- else if(g==="HOME"){
-  home();
+  if(g==="GOOGLE"){
+   window.open("https://www.google.com/","_blank");
+  }
+  else if(g==="CANVA"){
+   window.open("https://www.canva.com/","_blank");
+  }
+  else if(g==="YOUTUBE"){
+   window.open("https://www.youtube.com/","_blank");
+  }
  }
 }
 
@@ -698,7 +680,7 @@ function processGesture(g){
  }
 }
 
-// Main camera recognition loop
+// CAMERA RECOGNITION LOOP
 
 function detectLoop(){
 
@@ -769,6 +751,8 @@ async function startCamera(){
 
  try{
 
+  if(running)return;
+
   if(!ai)await initialiseAI();
 
   stream=await navigator.mediaDevices.getUserMedia({
@@ -810,18 +794,22 @@ function stopCamera(){
  }
 
  setStatus("CAMERA STOPPED");
+ $("action").textContent="Camera stopped. Click START CAMERA to restart.";
 }
 
 $("startBtn").addEventListener("click",startCamera);
 $("stopBtn").addEventListener("click",stopCamera);
 
 $("loadMusic").addEventListener("click",loadMusic);
+
 $("playMusic").addEventListener("click",()=>{
  if(ytPlayer)ytPlayer.playVideo();
 });
+
 $("pauseMusic").addEventListener("click",()=>{
  if(ytPlayer)ytPlayer.pauseVideo();
 });
+
 $("nextMusic").addEventListener("click",musicNext);
 $("previousMusic").addEventListener("click",musicPrevious);
 
