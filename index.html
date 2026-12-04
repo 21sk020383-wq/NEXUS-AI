@@ -9,20 +9,20 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#07101e;color:white;
+ margin:0;background:#06101f;color:white;
  font-family:Arial;text-align:center
 }
-header{padding:18px;background:#101d32}
-h1{color:#35caff;letter-spacing:5px}
+header{padding:20px;background:#10233b}
+h1{color:#24d9ff;letter-spacing:6px}
 .panel{
- background:#101d32;padding:20px;
- margin:15px auto;width:min(94%,760px);
- border-radius:15px;border:1px solid #214568
+ background:#10233b;padding:20px;
+ margin:18px auto;width:94%;max-width:800px;
+ border:1px solid #167ca8;border-radius:14px
 }
 #cameraBox{
- position:relative;width:min(94%,640px);
+ position:relative;width:94%;max-width:640px;
  margin:20px auto;background:black;
- border:2px solid #20baff;border-radius:12px;
+ border:2px solid #00cfff;border-radius:12px;
  overflow:hidden
 }
 video{width:100%;display:block;transform:scaleX(-1)}
@@ -31,25 +31,24 @@ canvas{
  width:100%;height:100%;transform:scaleX(-1)
 }
 button{
- background:#087dbb;color:white;border:0;
- border-radius:8px;padding:12px 18px;
- margin:6px;cursor:pointer;font-size:14px
+ padding:12px 18px;margin:6px;
+ background:#087eae;color:white;
+ border:0;border-radius:8px;cursor:pointer
 }
-button:hover{background:#13a9e9}
 input{
- width:min(95%,500px);padding:12px;
- border-radius:7px;border:1px solid #2785b5;
- background:#07101e;color:white;margin:8px
+ width:90%;max-width:500px;padding:12px;
+ margin:10px;border-radius:7px
 }
-#status{color:#48edaa;font-weight:bold;font-size:20px}
-#gesture{font-size:25px;color:#39caff;margin:12px}
+#status{color:#4cffb0;font-size:19px}
+#gesture{font-size:26px;color:#24d9ff}
+#action{color:#b9eaff}
 #fingerInfo{font-size:13px;color:#a9c5dc}
 #musicPanel,#presentationPanel{display:none}
 iframe{
- width:100%;height:350px;border:0;
- border-radius:10px;background:black
+ width:100%;height:380px;border:0;
+ border-radius:10px
 }
-.small{color:#a9bfd3;font-size:13px}
+.small{font-size:13px;color:#a9bfd3}
 </style>
 </head>
 
@@ -58,7 +57,7 @@ iframe{
 <header>
 <h1>NEXUS AI</h1>
 <p>INTELLIGENT GESTURE CONTROL SYSTEM</p>
-<div id="status">INITIALISING...</div>
+<div id="status">SYSTEM READY</div>
 </header>
 
 <div id="cameraBox">
@@ -68,7 +67,7 @@ iframe{
 
 <div class="panel">
 <h2 id="gesture">WAITING FOR HAND</h2>
-<p id="action">Show your hand to NEXUS.</p>
+<p id="action">Start NEXUS and show your hand.</p>
 <p id="fingerInfo">Finger tracking: waiting</p>
 <button id="startBtn">START CAMERA</button>
 <button id="stopBtn">STOP CAMERA</button>
@@ -78,60 +77,52 @@ iframe{
 <h2>NEXUS CONTROL CENTRE</h2>
 <p>GOOGLE | CANVA | YOUTUBE</p>
 <p>MUSIC MODE | PRESENTATION MODE</p>
-<p class="small">Show the corresponding gesture to open a mode.</p>
+<p class="small">
+Open palm = Home | Fist = Stop
+</p>
 </div>
-
-<!-- MUSIC MODE -->
 
 <div class="panel" id="musicPanel">
 <h2>🎵 NEXUS MUSIC MODE</h2>
-<p>Play YouTube music without leaving NEXUS.</p>
+
+<p>Play YouTube music inside NEXUS.</p>
 
 <input id="youtubeURL"
 placeholder="Paste YouTube video or playlist URL">
 
 <br>
-<button id="loadMusic">LOAD MUSIC</button>
-<button id="playMusic">PLAY</button>
-<button id="pauseMusic">PAUSE</button>
-<button id="previousMusic">PREVIOUS</button>
-<button id="nextMusic">NEXT</button>
 
-<div id="player" style="margin-top:15px"></div>
+<button id="loadMusic">LOAD MUSIC</button>
+
+<div id="player"></div>
 
 <p class="small">
-GESTURES: Index = Play/Pause |
-Two fingers = Next |
-Thumb only = Previous |
-Fist = Stop and Home |
-Open palm = Home
+One finger = Play<br>
+Two fingers = Pause<br>
+Three fingers = Next track<br>
+Four fingers = Previous track
 </p>
 </div>
-
-<!-- PRESENTATION MODE -->
 
 <div class="panel" id="presentationPanel">
 <h2>📊 NEXUS PRESENTATION MODE</h2>
 
-<p>Paste a Google Slides URL.</p>
-
 <input id="slideURL"
-placeholder="Paste Google Slides presentation URL">
+placeholder="Paste Google Slides URL">
 
 <br>
+
 <button id="loadSlides">LOAD PRESENTATION</button>
 <button id="startSlides">START SLIDESHOW</button>
-<button id="prevSlide">PREVIOUS SLIDE</button>
-<button id="nextSlide">NEXT SLIDE</button>
 <button id="exitSlides">EXIT SLIDESHOW</button>
 
-<div id="slideArea" style="margin-top:15px"></div>
+<div id="slideArea"></div>
 
 <p class="small">
-GESTURES: Index = Next |
-Two fingers = Previous |
-OK sign = Start |
-Fist = Stop and Home |
+One finger = Next slide<br>
+Two fingers = Previous slide<br>
+Three fingers = Start slideshow<br>
+Fist = Exit presentation<br>
 Open palm = Home
 </p>
 </div>
@@ -140,7 +131,8 @@ Open palm = Home
 
 import {
  FilesetResolver,
- HandLandmarker
+ HandLandmarker,
+ DrawingUtils
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
 const $ = id => document.getElementById(id);
@@ -153,24 +145,26 @@ let ai=null;
 let stream=null;
 let running=false;
 let mode="HOME";
-let lastVideoTime=-1;
 
 let candidate="";
 let candidateStart=0;
-let lastAction=0;
 let neutralStart=0;
 let actionFired=false;
+let lastAction=0;
 
-const HOLD=900;
-const COOLDOWN=1700;
+const HOLD=650;
+const COOLDOWN=1100;
 
 let ytPlayer=null;
 let ytReady=false;
 let slideFrame=null;
-let slideshowStarted=false;
 
-function setStatus(s){
+function status(s){
  $("status").textContent=s;
+}
+
+function message(s){
+ $("action").textContent=s;
 }
 
 function showMode(name){
@@ -185,26 +179,30 @@ function showMode(name){
  $("presentationPanel").style.display=
  name==="PRESENTATION"?"block":"none";
 
- $("action").textContent=name+" MODE ACTIVE";
+ message(name+" MODE ACTIVE");
 }
 
 function home(){
+ if(mode==="MUSIC" && ytPlayer){
+  ytPlayer.pauseVideo();
+ }
+
  showMode("HOME");
- slideshowStarted=false;
  $("gesture").textContent="NEXUS HOME";
- $("action").textContent="HOME ACTIVE. Ready for another gesture.";
 }
 
-function dist(a,b){
+function distance(a,b){
  return Math.hypot(a.x-b.x,a.y-b.y);
 }
 
-function fingerExtended(hand,mcp,pip,tip){
+// Finger recognition
 
- const wrist=hand[0];
- const base=hand[mcp];
- const joint=hand[pip];
- const end=hand[tip];
+function fingerExtended(h,mcp,pip,tip){
+
+ const wrist=h[0];
+ const base=h[mcp];
+ const joint=h[pip];
+ const end=h[tip];
 
  const ax=base.x-wrist.x;
  const ay=base.y-wrist.y;
@@ -226,94 +224,112 @@ function fingerExtended(hand,mcp,pip,tip){
 
 function thumbExtended(h){
 
- const wrist=h[0];
- const thumbCMC=h[1];
- const thumbIP=h[3];
- const thumbTip=h[4];
- const indexMCP=h[5];
+ const palm=distance(h[0],h[9]);
 
- const palm=dist(wrist,h[9]);
  if(palm<0.001)return false;
 
- const tipToIndex=dist(thumbTip,indexMCP);
- const jointToIndex=dist(thumbIP,indexMCP);
- const tipToWrist=dist(thumbTip,wrist);
- const jointToWrist=dist(thumbIP,wrist);
+ const tipToIndex=distance(h[4],h[5]);
+ const jointToIndex=distance(h[3],h[5]);
 
- const extendedDistance=
- tipToIndex>jointToIndex+0.10*palm;
+ const tipToWrist=distance(h[4],h[0]);
+ const jointToWrist=distance(h[3],h[0]);
 
- const extendedLength=
- tipToWrist>jointToWrist+0.08*palm;
-
- const thumbLength=dist(thumbCMC,thumbTip);
-
- return extendedDistance && extendedLength &&
- thumbLength>0.35*palm;
+ return (
+ tipToIndex>jointToIndex+0.10*palm &&
+ tipToWrist>jointToWrist+0.08*palm &&
+ distance(h[1],h[4])>0.35*palm
+ );
 }
 
 function analyse(h){
 
  return {
- thumb:thumbExtended(h),
- index:fingerExtended(h,5,6,8),
- middle:fingerExtended(h,9,10,12),
- ring:fingerExtended(h,13,14,16),
- pinky:fingerExtended(h,17,18,20)
+  thumb:thumbExtended(h),
+  index:fingerExtended(h,5,6,8),
+  middle:fingerExtended(h,9,10,12),
+  ring:fingerExtended(h,13,14,16),
+  pinky:fingerExtended(h,17,18,20)
  };
 }
 
-function okSign(h,f){
-
- const palm=dist(h[0],h[9]);
-
- return (
- dist(h[4],h[8])<palm*0.35 &&
- f.middle && f.ring && f.pinky
- );
-}
+// Recognise gestures
 
 function classify(f){
 
  const {thumb,index,middle,ring,pinky}=f;
 
- // HOME: five fingers
- if(thumb && index && middle && ring && pinky){
+// Five fingers = HOME
+
+ if(thumb&&index&&middle&&ring&&pinky){
   return "HOME";
  }
 
- // PRESENTATION: four fingers, thumb folded
- if(!thumb && index && middle && ring && pinky){
+// Four fingers, thumb folded = PRESENTATION
+// Used only from HOME mode.
+
+ if(!thumb&&index&&middle&&ring&&pinky){
   return "PRESENTATION";
  }
 
- // MUSIC: thumb and index
- if(thumb && index && !middle && !ring && !pinky){
+// Thumb and index = MUSIC MODE
+ if(thumb&&index&&!middle&&!ring&&!pinky){
   return "MUSIC";
  }
 
- // GOOGLE: index only
- if(!thumb && index && !middle && !ring && !pinky){
+// Index only = GOOGLE
+ if(!thumb&&index&&!middle&&!ring&&!pinky){
   return "GOOGLE";
  }
 
- // CANVA: thumb only
- if(thumb && !index && !middle && !ring && !pinky){
+// Thumb only = CANVA
+ if(thumb&&!index&&!middle&&!ring&&!pinky){
   return "CANVA";
  }
 
- // YOUTUBE: two fingers
- if(!thumb && index && middle && !ring && !pinky){
+// Two fingers = YOUTUBE
+ if(!thumb&&index&&middle&&!ring&&!pinky){
   return "YOUTUBE";
  }
 
- // STOP: closed fist
- if(!thumb && !index && !middle && !ring && !pinky){
+// Closed fist = STOP
+ if(!thumb&&!index&&!middle&&!ring&&!pinky){
   return "STOP";
  }
 
  return "NONE";
 }
+
+// MUSIC GESTURES
+// These commands work only in MUSIC MODE.
+
+function musicGesture(f){
+
+ if(f.index&&!f.thumb&&!f.middle&&!f.ring&&!f.pinky){
+  musicPlay();
+  return "PLAY";
+ }
+
+ if(f.index&&f.middle&&!f.thumb&&!f.ring&&!f.pinky){
+  musicPause();
+  return "PAUSE";
+ }
+
+ if(f.index&&f.middle&&f.ring&&
+ !f.thumb&&!f.pinky){
+  musicNext();
+  return "NEXT TRACK";
+ }
+
+ if(f.index&&f.middle&&f.ring&&f.pinky&&
+ !f.thumb){
+  musicPrevious();
+  return "PREVIOUS TRACK";
+ }
+
+ return "";
+}
+
+// Draw hand tracking
 
 function drawHand(h){
 
@@ -329,7 +345,7 @@ function drawHand(h){
  [0,17]
  ];
 
- ctx.strokeStyle="#00bfff";
+ ctx.strokeStyle="#00cfff";
  ctx.lineWidth=3;
 
  links.forEach(([a,b])=>{
@@ -365,7 +381,7 @@ function loadYouTubeAPI(){
 
  window.onYouTubeIframeAPIReady=()=>{
   ytReady=true;
-  $("action").textContent="YouTube player ready.";
+  message("YouTube player ready. Load your music.");
  };
 }
 
@@ -378,12 +394,11 @@ function getYouTubeData(url){
   const u=new URL(url);
 
   videoId=u.searchParams.get("v");
+  playlistId=u.searchParams.get("list");
 
   if(u.hostname.includes("youtu.be")){
    videoId=u.pathname.slice(1);
   }
-
-  playlistId=u.searchParams.get("list");
 
   if(u.pathname.includes("/embed/")){
    videoId=u.pathname.split("/embed/")[1].split("/")[0];
@@ -403,40 +418,44 @@ function loadMusic(){
  const url=$("youtubeURL").value.trim();
 
  if(!url){
-  $("action").textContent="Paste a YouTube video or playlist URL first.";
+  message("Paste a YouTube link first.");
   return;
  }
 
  const data=getYouTubeData(url);
 
  if(!data.videoId&&!data.playlistId){
-  $("action").textContent="Invalid YouTube link.";
+  message("Invalid YouTube URL.");
   return;
  }
 
  loadYouTubeAPI();
 
  if(!ytReady){
-  $("action").textContent="Loading YouTube player. Click LOAD MUSIC again shortly.";
+  message("Loading YouTube. Click LOAD MUSIC again when ready.");
   return;
  }
 
  if(!ytPlayer){
 
   ytPlayer=new YT.Player("player",{
-   height:"350",
    width:"100%",
+   height:"350",
    videoId:data.videoId||undefined,
-   playerVars:{playsinline:1,controls:1,rel:0},
+   playerVars:{
+    playsinline:1,
+    controls:1,
+    rel:0
+   },
    events:{
     onReady:()=>{
      if(data.playlistId){
       ytPlayer.loadPlaylist({list:data.playlistId});
      }
-     $("action").textContent="Music player ready.";
+     message("Music player ready.");
     },
     onError:()=>{
-     $("action").textContent="This video cannot be embedded.";
+     message("This video cannot be embedded.");
     }
    }
   });
@@ -451,61 +470,63 @@ function loadMusic(){
  }
 }
 
-function musicPlayPause(){
+function musicPlay(){
 
  if(!ytPlayer){
-  $("action").textContent="Load a YouTube video first.";
+  message("Load music first.");
   return;
  }
 
- const state=ytPlayer.getPlayerState();
+ ytPlayer.playVideo();
+ message("Playing music.");
+}
 
- if(state===1){
-  ytPlayer.pauseVideo();
-  $("action").textContent="Music paused.";
- }else{
-  ytPlayer.playVideo();
-  $("action").textContent="Playing music.";
+function musicPause(){
+
+ if(!ytPlayer){
+  message("Load music first.");
+  return;
  }
+
+ ytPlayer.pauseVideo();
+ message("Music paused.");
 }
 
 function musicNext(){
 
- if(ytPlayer&&ytPlayer.nextVideo){
-  ytPlayer.nextVideo();
-  $("action").textContent="Next track.";
- }else{
-  $("action").textContent="Load a playlist for next track.";
+ if(!ytPlayer){
+  message("Load a playlist first.");
+  return;
  }
+
+ ytPlayer.nextVideo();
+ message("Next track.");
 }
 
 function musicPrevious(){
 
- if(ytPlayer&&ytPlayer.previousVideo){
-  ytPlayer.previousVideo();
-  $("action").textContent="Previous track.";
- }else{
-  $("action").textContent="Load a playlist for previous track.";
- }
-}
-
-// PRESENTATION CONTROLS
-
-function loadPresentation(){
-
- let url=$("slideURL").value.trim();
-
- if(!url){
-  $("action").textContent="Paste your Google Slides URL first.";
+ if(!ytPlayer){
+  message("Load a playlist first.");
   return;
  }
 
+ ytPlayer.previousVideo();
+ message("Previous track.");
+}
+
+// PRESENTATION MODE
+
+function loadPresentation(){
+
+ const url=$("slideURL").value.trim();
+
  try{
+
   const u=new URL(url);
 
   if(!u.hostname.endsWith("google.com")||
      !u.pathname.includes("/presentation/d/")){
-   $("action").textContent="Please use a Google Slides URL.";
+   message("Enter a valid Google Slides URL.");
    return;
   }
 
@@ -524,65 +545,62 @@ function loadPresentation(){
 
   $("slideArea").appendChild(slideFrame);
 
-  slideshowStarted=false;
-  $("action").textContent="Presentation loaded.";
+  message("Presentation loaded.");
 
  }catch(e){
-  $("action").textContent="Invalid presentation URL.";
+  message("Invalid presentation URL.");
  }
 }
 
 function startSlides(){
 
  if(!slideFrame){
-  $("action").textContent="Load a presentation first.";
+  message("Load a presentation first.");
   return;
  }
 
- slideshowStarted=true;
  slideFrame.focus();
-
- $("action").textContent=
- "Presentation ready. Use the embedded player controls.";
+ message("Presentation ready.");
 }
 
 function nextSlide(){
- if(!slideFrame)return;
+
+ if(!slideFrame){
+  message("Load a presentation first.");
+  return;
+ }
+
  slideFrame.focus();
- $("action").textContent=
- "Use the Google Slides embedded navigation controls for the next slide.";
+ message("Next slide command detected. Embedded Slides controls may require direct focus.");
 }
 
 function previousSlide(){
- if(!slideFrame)return;
+
+ if(!slideFrame){
+  message("Load a presentation first.");
+  return;
+ }
+
  slideFrame.focus();
- $("action").textContent=
- "Use the Google Slides embedded navigation controls for the previous slide.";
+ message("Previous slide command detected. Embedded Slides controls may require direct focus.");
 }
 
 function exitSlides(){
- slideshowStarted=false;
- if(slideFrame)slideFrame.blur();
- $("action").textContent="Presentation mode stopped.";
+ if(slideFrame){
+  slideFrame.blur();
+ }
+ message("Presentation stopped.");
 }
 
-// GESTURE COMMAND SYSTEM
+// Execute gesture
 
-function executeGesture(g){
+function executeGesture(g,f){
 
- // GLOBAL HOME COMMAND
  if(g==="HOME"){
-  if(mode==="MUSIC"&&ytPlayer){
-   ytPlayer.pauseVideo();
-  }
-  if(mode==="PRESENTATION"){
-   exitSlides();
-  }
   home();
   return;
  }
 
- // GLOBAL STOP COMMAND
  if(g==="STOP"){
   if(mode==="MUSIC"&&ytPlayer){
    ytPlayer.pauseVideo();
@@ -590,80 +608,94 @@ function executeGesture(g){
   if(mode==="PRESENTATION"){
    exitSlides();
   }
-
   home();
-
-  $("action").textContent=
-   "Mode stopped. NEXUS is ready for another gesture.";
+  message("NEXUS stopped. Ready.");
   return;
  }
 
- // GLOBAL MODE SWITCHES
- if(g==="MUSIC"){
-  showMode("MUSIC");
-  loadYouTubeAPI();
-  $("action").textContent="MUSIC MODE ACTIVE.";
-  return;
- }
+// MUSIC MODE
 
- if(g==="PRESENTATION"){
-  showMode("PRESENTATION");
-  $("action").textContent="PRESENTATION MODE ACTIVE.";
-  return;
- }
-
- // MUSIC MODE
  if(mode==="MUSIC"){
-  if(g==="GOOGLE")musicPlayPause();
-  else if(g==="YOUTUBE")musicNext();
-  else if(g==="CANVA")musicPrevious();
+
+  const result=musicGesture(f);
+
+  if(result){
+   $("gesture").textContent=result;
+  }
+
   return;
  }
 
- // PRESENTATION MODE
+// PRESENTATION MODE
+
  if(mode==="PRESENTATION"){
+
   if(g==="GOOGLE")nextSlide();
   else if(g==="YOUTUBE")previousSlide();
-  else if(g==="CONFIRM")startSlides();
+  else if(g==="MUSIC")startSlides();
+
   return;
  }
 
- // HOME APPLICATIONS
+// HOME MODE
+
  if(mode==="HOME"){
 
   if(g==="GOOGLE"){
    window.open("https://www.google.com/","_blank");
+   message("Opening Google.");
   }
+
   else if(g==="CANVA"){
    window.open("https://www.canva.com/","_blank");
+   message("Opening Canva.");
   }
+
   else if(g==="YOUTUBE"){
    window.open("https://www.youtube.com/","_blank");
+   message("Opening YouTube.");
+  }
+
+  else if(g==="MUSIC"){
+   showMode("MUSIC");
+   loadYouTubeAPI();
+   message("MUSIC MODE ACTIVE. Load your playlist.");
+  }
+
+  else if(g==="PRESENTATION"){
+   showMode("PRESENTATION");
+   message("PRESENTATION MODE ACTIVE.");
   }
  }
 }
 
-function processGesture(g){
+// Gesture stability
+
+function processGesture(g,f){
 
  const now=Date.now();
 
  if(g==="NONE"){
+
   if(!neutralStart)neutralStart=now;
 
-  if(now-neutralStart>650){
+  if(now-neutralStart>500){
    candidate="";
    candidateStart=0;
    actionFired=false;
   }
+
   return;
  }
 
  neutralStart=0;
 
  if(g!==candidate){
+
   candidate=g;
   candidateStart=now;
   actionFired=false;
+
   $("gesture").textContent=g+" DETECTED";
   return;
  }
@@ -673,22 +705,21 @@ function processGesture(g){
   now-candidateStart>=HOLD&&
   now-lastAction>=COOLDOWN
  ){
+
   actionFired=true;
   lastAction=now;
-  $("gesture").textContent=g;
-  executeGesture(g);
+
+  executeGesture(g,f);
  }
 }
 
-// CAMERA RECOGNITION LOOP
+// Camera loop
 
 function detectLoop(){
 
  if(!running)return;
 
- if(video.readyState>=2&&video.currentTime!==lastVideoTime){
-
-  lastVideoTime=video.currentTime;
+ if(video.readyState>=2){
 
   const result=ai.detectForVideo(video,performance.now());
 
@@ -697,35 +728,47 @@ function detectLoop(){
   if(result.landmarks&&result.landmarks.length){
 
    const h=result.landmarks[0];
+
    drawHand(h);
 
    const f=analyse(h);
 
    $("fingerInfo").textContent=
-    "Thumb "+(f.thumb?"UP":"FOLDED")+
-    " | Index "+(f.index?"UP":"FOLDED")+
-    " | Middle "+(f.middle?"UP":"FOLDED")+
-    " | Ring "+(f.ring?"UP":"FOLDED")+
-    " | Little "+(f.pinky?"UP":"FOLDED");
+    "Thumb: "+f.thumb+
+    " | Index: "+f.index+
+    " | Middle: "+f.middle+
+    " | Ring: "+f.ring+
+    " | Little: "+f.pinky;
 
-   const g=okSign(h,f)?"CONFIRM":classify(f);
+   let g=classify(f);
 
-   processGesture(g);
+   // In music mode, count gestures take priority.
+   if(mode==="MUSIC"){
+    if(
+     !f.thumb&&f.index&&f.middle&&f.ring&&f.pinky
+    ){
+     g="NONE";
+    }
+   }
+
+   processGesture(g,f);
 
   }else{
 
-   $("fingerInfo").textContent="No hand detected";
    $("gesture").textContent="WAITING FOR HAND";
-   processGesture("NONE");
+   $("fingerInfo").textContent="No hand detected";
+   processGesture("NONE",{});
   }
  }
 
  requestAnimationFrame(detectLoop);
 }
 
+// Initialise AI
+
 async function initialiseAI(){
 
- setStatus("LOADING AI...");
+ status("LOADING AI...");
 
  const vision=await FilesetResolver.forVisionTasks(
   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
@@ -744,14 +787,14 @@ async function initialiseAI(){
   minTrackingConfidence:0.65
  });
 
- setStatus("AI READY");
+ status("AI READY");
 }
+
+// Start camera
 
 async function startCamera(){
 
  try{
-
-  if(running)return;
 
   if(!ai)await initialiseAI();
 
@@ -771,16 +814,16 @@ async function startCamera(){
   canvas.height=video.videoHeight;
 
   running=true;
-  lastVideoTime=-1;
 
-  setStatus("SYSTEM ONLINE");
-  $("action").textContent="Gesture recognition active.";
+  status("SYSTEM ONLINE");
+  message("NEXUS gesture recognition active.");
 
   requestAnimationFrame(detectLoop);
 
  }catch(e){
-  setStatus("CAMERA ERROR");
-  $("action").textContent=e.message;
+
+  status("CAMERA ERROR");
+  message(e.message);
  }
 }
 
@@ -793,33 +836,22 @@ function stopCamera(){
   stream=null;
  }
 
- setStatus("CAMERA STOPPED");
- $("action").textContent="Camera stopped. Click START CAMERA to restart.";
+ status("CAMERA STOPPED");
+ message("Camera stopped.");
 }
+
+// Buttons
 
 $("startBtn").addEventListener("click",startCamera);
 $("stopBtn").addEventListener("click",stopCamera);
 
 $("loadMusic").addEventListener("click",loadMusic);
 
-$("playMusic").addEventListener("click",()=>{
- if(ytPlayer)ytPlayer.playVideo();
-});
-
-$("pauseMusic").addEventListener("click",()=>{
- if(ytPlayer)ytPlayer.pauseVideo();
-});
-
-$("nextMusic").addEventListener("click",musicNext);
-$("previousMusic").addEventListener("click",musicPrevious);
-
 $("loadSlides").addEventListener("click",loadPresentation);
 $("startSlides").addEventListener("click",startSlides);
-$("nextSlide").addEventListener("click",nextSlide);
-$("prevSlide").addEventListener("click",previousSlide);
 $("exitSlides").addEventListener("click",exitSlides);
 
-startCamera();
+loadYouTubeAPI();
 
 </script>
 </body>
