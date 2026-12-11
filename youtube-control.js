@@ -1,93 +1,78 @@
-chrome.runtime.onMessage.addListener(message => {
 
+chrome.runtime.onMessage.addListener((message) => {
   if (message.type !== "YOUTUBE_ACTION") return;
 
-  const command = message.command;
-
-  function getVideo() {
-    return document.querySelector("video");
-  }
+  const getVideo = () => document.querySelector("video");
 
   function next() {
-    const button =
-      document.querySelector(".ytp-next-button") ||
-      document.querySelector('button[aria-label^="Next"]');
+    const video = getVideo();
+    const button = document.querySelector(
+      ".ytp-next-button"
+    );
 
-    if (button) button.click();
+    if (button && !button.disabled) {
+      button.click();
+      return;
+    }
+
+    // No playlist next button: open first recommended video
+    const recommended = [
+      ...document.querySelectorAll(
+        "ytd-compact-video-renderer a#thumbnail"
+      )
+    ].find(a => a.href.includes("/watch?v="));
+
+    if (recommended) {
+      location.href = recommended.href;
+    }
   }
 
   function previous() {
-    const button =
-      document.querySelector(".ytp-prev-button") ||
-      document.querySelector('button[aria-label^="Previous"]');
+    const button = document.querySelector(
+      ".ytp-prev-button"
+    );
 
-    if (button) button.click();
+    if (button && !button.disabled) {
+      button.click();
+      return;
+    }
+
+    history.back();
   }
 
   function play() {
     const video = getVideo();
-
-    if (video) {
-      video.play().catch(() => {});
-      return;
-    }
-
-    const firstVideo =
-      document.querySelector(
-        "ytd-rich-grid-media a#thumbnail"
-      );
-
-    if (firstVideo) firstVideo.click();
+    if (video) video.play().catch(() => {});
   }
 
   function pause() {
     const video = getVideo();
+    if (!video) return;
 
-    if (video) {
-      if (!video.paused) {
-        video.pause();
-      } else {
-        video.play().catch(() => {});
-      }
+    if (video.paused) {
+      video.play().catch(() => {});
+    } else {
+      video.pause();
     }
   }
 
   function volume(amount) {
     const video = getVideo();
-
     if (!video) return;
 
     video.volume = Math.max(
       0,
       Math.min(1, video.volume + amount)
     );
-
     video.muted = false;
   }
 
-  switch (command) {
-    case "PLAY":
-      play();
-      break;
-
-    case "PAUSE":
-      pause();
-      break;
-
-    case "NEXT":
-      next();
-      break;
-
-    case "PREVIOUS":
-      previous();
-      break;
-
-    case "VOLUME_UP":
-      volume(0.1);
-      break;
-
-    case "VOLUME_DOWN":
-      volume(-0.1);
-      break;
+  switch (message.command) {
+    case "NEXT": next(); break;
+    case "PREVIOUS": previous(); break;
+    case "PLAY": play(); break;
+    case "PAUSE": pause(); break;
+    case "VOLUME_UP": volume(0.1); break;
+    case "VOLUME_DOWN": volume(-0.1); break;
   }
 });
