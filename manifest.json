@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "NEXUS AI YouTube Gesture Controller",
+  "version": "1.0",
+  "description": "Control normal YouTube using NEXUS AI hand gestures.",
+  "permissions": ["tabs"],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://21sk020383-wq.github.io/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://21sk020383-wq.github.io/NEXUS-AI/*"
+      ],
+      "js": ["nexus-bridge.js"]
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": ["youtube-control.js"]
+    }
+  ]
+}
