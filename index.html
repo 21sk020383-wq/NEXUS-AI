@@ -559,11 +559,12 @@ function setAction(message) {
 
 function sendYouTubeGestureCommand(command) {
 
+  // This message type must match nexus-bridge.js.
   window.postMessage({
     source: "NEXUS_AI",
-    type: "NEXUS_COMMAND",
+    type: "NEXUS_YT_COMMAND",
     command: command
-  }, "*");
+  }, window.location.origin);
 
   setAction("YouTube command sent: " + command);
 

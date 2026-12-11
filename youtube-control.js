@@ -1,78 +1,87 @@
+"use strict";
 
-chrome.runtime.onMessage.addListener((message) => {
-  if (message.type !== "YOUTUBE_ACTION") return;
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || message.type !== "YOUTUBE_ACTION") return false;
 
-  const getVideo = () => document.querySelector("video");
+  const video = document.querySelector("video");
+  const command = message.command;
 
-  function next() {
-    const video = getVideo();
-    const button = document.querySelector(
-      ".ytp-next-button"
-    );
+  if (!video) {
+    sendResponse({ ok: false, error: "No YouTube video element was found." });
+    return false;
+  }
 
+  const clickPlayerButton = (selector) => {
+    const button = document.querySelector(selector);
     if (button && !button.disabled) {
       button.click();
-      return;
+      return true;
     }
+    return false;
+  };
 
-    // No playlist next button: open first recommended video
-    const recommended = [
-      ...document.querySelectorAll(
-        "ytd-compact-video-renderer a#thumbnail"
-      )
-    ].find(a => a.href.includes("/watch?v="));
+  const play = () => {
+    video.play().catch(error => {
+      console.warn("YouTube play was blocked:", error);
+    });
+  };
+
+  const next = () => {
+    if (clickPlayerButton(".ytp-next-button")) return;
+
+    const recommended = [...document.querySelectorAll(
+      "ytd-compact-video-renderer a#thumbnail"
+    )].find(anchor => anchor.href.includes("/watch?v="));
 
     if (recommended) {
-      location.href = recommended.href;
-    }
-  }
-
-  function previous() {
-    const button = document.querySelector(
-      ".ytp-prev-button"
-    );
-
-    if (button && !button.disabled) {
-      button.click();
-      return;
-    }
-
-    history.back();
-  }
-
-  function play() {
-    const video = getVideo();
-    if (video) video.play().catch(() => {});
-  }
-
-  function pause() {
-    const video = getVideo();
-    if (!video) return;
-
-    if (video.paused) {
-      video.play().catch(() => {});
+      window.location.href = recommended.href;
     } else {
-      video.pause();
+      console.warn("No next video or recommendation was found.");
     }
+  };
+
+  const previous = () => {
+    if (clickPlayerButton(".ytp-prev-button")) return;
+    window.history.back();
+  };
+
+  switch (command) {
+    case "PLAY":
+      play();
+      break;
+
+    case "PAUSE":
+      video.pause();
+      break;
+
+    case "TOGGLE_PLAY":
+      if (video.paused || video.ended) play();
+      else video.pause();
+      break;
+
+    case "NEXT":
+      next();
+      break;
+
+    case "PREVIOUS":
+      previous();
+      break;
+
+    case "VOLUME_UP":
+      video.volume = Math.min(1, video.volume + 0.1);
+      video.muted = false;
+      break;
+
+    case "VOLUME_DOWN":
+      video.volume = Math.max(0, video.volume - 0.1);
+      video.muted = false;
+      break;
+
+    default:
+      sendResponse({ ok: false, error: "Unsupported YouTube action." });
+      return false;
   }
 
-  function volume(amount) {
-    const video = getVideo();
-    if (!video) return;
-
-    video.volume = Math.max(
-      0,
-      Math.min(1, video.volume + amount)
-    );
-    video.muted = false;
-  }
-
-  switch (message.command) {
-    case "NEXT": next(); break;
-    case "PREVIOUS": previous(); break;
-    case "PLAY": play(); break;
-    case "PAUSE": pause(); break;
-    case "VOLUME_UP": volume(0.1); break;
-    case "VOLUME_DOWN": volume(-0.1); break;
-  }
+  sendResponse({ ok: true, action: command });
+  return false;
 });
