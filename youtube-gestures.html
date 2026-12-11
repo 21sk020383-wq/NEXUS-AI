@@ -4,14 +4,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEXUS YouTube Gesture Controller</title>
+<title>NEXUS AI - YouTube Control</title>
+
 <style>
 body {
   margin:0;
   padding:20px;
   background:#06101f;
   color:white;
-  font-family:Arial;
+  font-family:Arial,sans-serif;
   text-align:center;
 }
 h1 {color:#35d5ff;letter-spacing:3px}
@@ -23,25 +24,9 @@ h1 {color:#35d5ff;letter-spacing:3px}
   margin:15px auto;
   max-width:850px;
 }
-input {
-  padding:12px;
-  width:min(90%,500px);
-  border-radius:8px;
-  border:1px solid #35d5ff;
-  margin:5px;
-}
-button {
-  background:#087eb5;
-  color:white;
-  border:1px solid #35d5ff;
-  padding:12px 17px;
-  margin:5px;
-  border-radius:8px;
-  cursor:pointer;
-}
 #cameraBox {
   position:relative;
-  width:min(480px,100%);
+  width:min(640px,100%);
   margin:auto;
 }
 video {
@@ -56,505 +41,380 @@ canvas {
   height:100%;
   transform:scaleX(-1);
 }
-#player {
-  width:min(720px,100%);
-  aspect-ratio:16/9;
-  margin:15px auto;
+#gesture {
+  color:#35d5ff;
+  font-size:26px;
+  font-weight:bold;
 }
-#player iframe {width:100%;height:100%}
-#gesture {color:#35d5ff;font-size:25px}
 #status {color:#39f0b0}
-#videoInfo {color:#a9c5dc}
-#videoList {
-  max-height:220px;
-  overflow:auto;
-  text-align:left;
-}
-.videoItem {
-  padding:12px;
-  border-bottom:1px solid #31516c;
-}
-.videoItem.selected {
+button {
+  padding:14px 25px;
   background:#087eb5;
-  border-radius:8px;
+  border:1px solid #35d5ff;
+  color:white;
+  border-radius:9px;
+  cursor:pointer;
+}
+.guide {
+  padding:10px;
+  border-bottom:1px solid #31516c;
 }
 </style>
 </head>
+
 <body>
 
-<h1>NEXUS YOUTUBE CONTROL</h1>
-<p>AI HAND GESTURE VIDEO CONTROLLER</p>
-
-<section class="panel">
-<h2>LOAD YOUTUBE CONTENT</h2>
-<input id="url" placeholder="Paste YouTube video or playlist URL">
-<br>
-<button id="load">LOAD VIDEO / PLAYLIST</button>
-<p class="small">For multiple selectable videos, load a YouTube playlist.</p>
-<input id="search" placeholder="Search YouTube videos">
-<button id="searchBtn">SEARCH YOUTUBE</button>
-<p id="status">Ready</p>
-</section>
+<h1>NEXUS AI</h1>
+<p>NORMAL YOUTUBE GESTURE CONTROLLER</p>
 
 <section class="panel">
 <h2>LIVE HAND TRACKING</h2>
+
 <div id="cameraBox">
 <video id="video" autoplay muted playsinline></video>
 <canvas id="canvas"></canvas>
 </div>
+
 <p id="gesture">WAITING FOR HAND</p>
-<p id="fingerInfo">Finger tracking waiting</p>
-<button id="start">START CAMERA</button>
-<button id="stop">STOP CAMERA</button>
+<p id="status">SYSTEM READY</p>
+
+<button id="start">ACTIVATE NEXUS CAMERA</button>
 </section>
 
 <section class="panel">
-<h2>YOUTUBE PLAYER</h2>
-<div id="player"></div>
-<p id="videoInfo">No video loaded</p>
-<p id="selection">Selected video: 1</p>
-<div id="videoList"></div>
-
-<button id="previous">PREVIOUS VIDEO</button>
-<button id="play">PLAY SELECTED</button>
-<button id="pause">PAUSE / RESUME</button>
-<button id="next">NEXT VIDEO</button>
-<button id="volumeUp">VOLUME UP</button>
-<button id="volumeDown">VOLUME DOWN</button>
-</section>
-
-<section class="panel">
-<h2>GESTURE GUIDE</h2>
-<p>☝️ Index finger – Next video</p>
-<p>✌️ Two fingers – Previous video</p>
-<p>👍 Thumb only – Play selected video</p>
-<p>✊ Fist – Pause / Resume</p>
-<p>🖐️ Open palm + move hand – Scroll video list</p>
-<p>Hold each gesture to activate it.</p>
+<h2>GESTURE CONTROL GUIDE</h2>
+<div class="guide">🖐️ Open palm — Open normal YouTube</div>
+<div class="guide">☝️ Index finger — Next video</div>
+<div class="guide">✌️ Two fingers — Previous video</div>
+<div class="guide">👍 Thumb only — Play video</div>
+<div class="guide">✊ Closed fist — Pause / Resume</div>
+<div class="guide">🤏 Thumb + index pinch — Volume up</div>
+<div class="guide">🤏 Thumb + middle pinch — Volume down</div>
+<p>Hold each gesture for 0.7 seconds.</p>
 </section>
 
 <script type="module">
 import {
- FilesetResolver,
- HandLandmarker
+  FilesetResolver,
+  HandLandmarker
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
-const $=id=>document.getElementById(id);
+const $ = id => document.getElementById(id);
 
-let player=null;
-let playlist=[];
-let selected=0;
-let volume=70;
-let ai=null;
-let stream=null;
-let running=false;
-let raf=0;
-let lastTime=-1;
-let candidate="";
-let since=0;
-let fired=false;
-let lastAction=0;
-let previousY=null;
-let lastScroll=0;
+const video = $("video");
+const canvas = $("canvas");
+const ctx = canvas.getContext("2d");
 
-const HOLD=700;
-const COOLDOWN=1100;
+let ai = null;
+let stream = null;
+let running = false;
+let raf = 0;
+let lastTime = -1;
+let candidate = "";
+let since = 0;
+let fired = false;
+let lastAction = 0;
 
-function status(s){$("status").textContent=s}
+const HOLD = 700;
+const COOLDOWN = 1100;
 
-function loadAPI(){
- if(window.YT?.Player){createPlayer();return}
- if(document.getElementById("ytapi"))return;
-
- const script=document.createElement("script");
- script.id="ytapi";
- script.src="https://www.youtube.com/iframe_api";
- document.head.appendChild(script);
- window.onYouTubeIframeAPIReady=createPlayer;
+function status(message) {
+  $("status").textContent = message;
 }
 
-function createPlayer(){
- if(player)return;
+/* SEND COMMAND TO CHROME EXTENSION */
 
- player=new YT.Player("player",{
-  width:"100%",
-  height:"100%",
-  videoId:"",
-  playerVars:{playsinline:1,controls:1,rel:0},
-  events:{
-   onReady:()=>status("YouTube player ready"),
-   onStateChange:updateInfo,
-   onError:()=>status("This video cannot be embedded.")
-  }
- });
+function sendCommand(command) {
+  window.postMessage({
+    type: "NEXUS_YT_COMMAND",
+    command
+  }, "*");
+
+  status("COMMAND: " + command);
 }
 
-function getContentId(url){
- try{
-  const u=new URL(url);
-  const list=u.searchParams.get("list");
-  const id=u.searchParams.get("v") ||
-    (u.hostname==="youtu.be"?u.pathname.slice(1):null);
-  return {list,id};
- }catch(e){return null}
+/* HAND GEOMETRY */
+
+function distance(a,b) {
+  return Math.hypot(a.x-b.x,a.y-b.y);
 }
 
-function loadContent(){
- const parsed=getContentId($("url").value.trim());
+function extended(h,mcp,pip,tip) {
+  const w = h[0];
+  const b = h[mcp];
+  const j = h[pip];
+  const t = h[tip];
 
- if(!parsed || (!parsed.list&&!parsed.id)){
-  status("Enter a valid YouTube video or playlist URL.");
-  return;
- }
+  const dx = b.x-w.x;
+  const dy = b.y-w.y;
+  const length = Math.hypot(dx,dy);
 
- loadAPI();
+  if(length < 0.001) return false;
 
- const wait=setInterval(()=>{
-  if(!player)return;
-  clearInterval(wait);
+  const tipProjection =
+    (t.x-w.x)*dx/length +
+    (t.y-w.y)*dy/length;
 
-  if(parsed.list){
-   playlist=[];
-   selected=0;
-   player.loadPlaylist({
-    list:parsed.list,
-    listType:"playlist",
-    index:0
-   });
-   status("Loading playlist...");
-  }else{
-   playlist=[parsed.id];
-   selected=0;
-   player.loadVideoById(parsed.id);
-   renderList();
-   status("Loading video...");
-  }
- },300);
+  const jointProjection =
+    (j.x-w.x)*dx/length +
+    (j.y-w.y)*dy/length;
+
+  return tipProjection > jointProjection + 0.025;
 }
 
-function updateInfo(){
- if(!player)return;
+function analyse(h) {
+  const palm = distance(h[0],h[9]);
 
- try{
-  const data=player.getVideoData();
-  if(data?.title)$("videoInfo").textContent=data.title;
+  const thumb =
+    distance(h[4],h[5]) >
+    distance(h[3],h[5]) + palm*0.10 &&
+    distance(h[4],h[0]) >
+    distance(h[3],h[0]) + palm*0.08;
 
-  const ids=player.getPlaylist();
-  if(ids?.length){
-   playlist=ids;
-   selected=player.getPlaylistIndex()||0;
-   renderList();
-  }
- }catch(e){}
+  return {
+    thumb,
+    index: extended(h,5,6,8),
+    middle: extended(h,9,10,12),
+    ring: extended(h,13,14,16),
+    pinky: extended(h,17,18,20)
+  };
 }
 
-function renderList(){
- const box=$("videoList");
- box.innerHTML="";
+/* UNIQUE GESTURE CLASSIFICATION */
 
- playlist.forEach((id,i)=>{
-  const item=document.createElement("div");
-  item.className="videoItem"+(i===selected?" selected":"");
-  item.textContent="Video "+(i+1);
-  item.onclick=()=>selectVideo(i);
-  box.appendChild(item);
- });
+function classify(h,f) {
+  const {thumb,index,middle,ring,pinky} = f;
 
- $("selection").textContent=
-  "Selected video: "+(selected+1)+" / "+Math.max(playlist.length,1);
+  const pinchIndex =
+    distance(h[4],h[8]) < 0.055;
+
+  const pinchMiddle =
+    distance(h[4],h[12]) < 0.055;
+
+  if(pinchIndex && !pinchMiddle)
+    return "VOLUME_UP";
+
+  if(pinchMiddle && !pinchIndex)
+    return "VOLUME_DOWN";
+
+  if(thumb && index && middle && ring && pinky)
+    return "OPEN";
+
+  if(thumb && !index && !middle && !ring && !pinky)
+    return "THUMB";
+
+  if(!thumb && index && !middle && !ring && !pinky)
+    return "INDEX";
+
+  if(!thumb && index && middle && !ring && !pinky)
+    return "TWO";
+
+  if(!thumb && !index && !middle && !ring && !pinky)
+    return "FIST";
+
+  return "NONE";
 }
 
-function selectVideo(i){
- if(!playlist.length)return;
- selected=(i+playlist.length)%playlist.length;
- renderList();
- $("videoList").children[selected]?.scrollIntoView({
-  block:"nearest",
-  behavior:"smooth"
- });
- status("Video "+(selected+1)+" selected.");
-}
+/* DRAW TRACKING POINTS */
 
-function playSelected(){
- if(!player)return;
- if(playlist.length){
-  player.playVideoAt(selected);
-  status("Playing selected video.");
- }else{
-  status("Load a playlist or video first.");
- }
-}
+function draw(h) {
+  const links = [
+    [0,1],[1,2],[2,3],[3,4],[0,5],
+    [5,6],[6,7],[7,8],[5,9],[9,10],
+    [10,11],[11,12],[9,13],[13,14],
+    [14,15],[15,16],[13,17],[17,18],
+    [18,19],[19,20],[0,17]
+  ];
 
-function nextVideo(){
- if(!playlist.length)return;
- selectVideo(selected+1);
- playSelected();
-}
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#00bfff";
 
-function previousVideo(){
- if(!playlist.length)return;
- selectVideo(selected-1);
- playSelected();
-}
-
-function togglePause(){
- if(!player)return;
- const state=player.getPlayerState();
- if(state===1){
-  player.pauseVideo();
-  status("Video paused.");
- }else{
-  player.playVideo();
-  status("Video playing.");
- }
-}
-
-function changeVolume(amount){
- if(!player)return;
- volume=Math.max(0,Math.min(100,volume+amount));
- player.setVolume(volume);
- player.unMute();
- status("Volume: "+volume+"%");
-}
-
-/* HAND TRACKING */
-
-function distance(a,b){
- return Math.hypot(a.x-b.x,a.y-b.y);
-}
-
-function extended(h,mcp,pip,tip){
- const w=h[0],b=h[mcp],j=h[pip],t=h[tip];
- const x=b.x-w.x,y=b.y-w.y;
- const len=Math.hypot(x,y);
- if(len<.001)return false;
-
- const a=(t.x-w.x)*x/len+(t.y-w.y)*y/len;
- const c=(j.x-w.x)*x/len+(j.y-w.y)*y/len;
- return a>c+.025;
-}
-
-function thumbUp(h){
- const palm=distance(h[0],h[9]);
- return distance(h[4],h[5])>distance(h[3],h[5])+palm*.10 &&
- distance(h[4],h[0])>distance(h[3],h[0])+palm*.08;
-}
-
-function analyse(h){
- return {
-  thumb:thumbUp(h),
-  index:extended(h,5,6,8),
-  middle:extended(h,9,10,12),
-  ring:extended(h,13,14,16),
-  pinky:extended(h,17,18,20)
- };
-}
-
-function classify(f){
- const {thumb,index,middle,ring,pinky}=f;
-
- if(thumb&&index&&middle&&ring&&pinky)return "OPEN";
- if(thumb&&!index&&!middle&&!ring&&!pinky)return "THUMB";
- if(!thumb&&index&&!middle&&!ring&&!pinky)return "INDEX";
- if(!thumb&&index&&middle&&!ring&&!pinky)return "TWO";
- if(!thumb&&!index&&!middle&&!ring&&!pinky)return "FIST";
- return "NONE";
-}
-
-function draw(h){
- const links=[
- [0,1],[1,2],[2,3],[3,4],[0,5],
- [5,6],[6,7],[7,8],[5,9],[9,10],
- [10,11],[11,12],[9,13],[13,14],
- [14,15],[15,16],[13,17],[17,18],
- [18,19],[19,20],[0,17]
- ];
-
- ctx.lineWidth=3;
- ctx.strokeStyle="#00bfff";
-
- for(const [a,b] of links){
-  ctx.beginPath();
-  ctx.moveTo(h[a].x*canvas.width,h[a].y*canvas.height);
-  ctx.lineTo(h[b].x*canvas.width,h[b].y*canvas.height);
-  ctx.stroke();
- }
-
- for(const p of h){
-  ctx.beginPath();
-  ctx.arc(p.x*canvas.width,p.y*canvas.height,4,0,Math.PI*2);
-  ctx.fillStyle="#39f0b0";
-  ctx.fill();
- }
-}
-
-const canvas=$("canvas");
-const ctx=canvas.getContext("2d");
-
-function scrolling(h,f){
- if(!f.thumb||!f.index||!f.middle||!f.ring||!f.pinky){
-  previousY=null;
-  return;
- }
-
- const y=(h[0].y+h[5].y+h[9].y+h[13].y+h[17].y)/5;
-
- if(previousY===null){
-  previousY=y;
-  return;
- }
-
- const delta=y-previousY;
- previousY=y;
-
- if(Math.abs(delta)>.008 &&
-    performance.now()-lastScroll>40){
-  $("videoList").scrollTop+=delta*1100;
-  lastScroll=performance.now();
-  $("gesture").textContent="SCROLLING";
- }
-}
-
-function perform(g){
- if(g==="INDEX")nextVideo();
- if(g==="TWO")previousVideo();
- if(g==="THUMB")playSelected();
- if(g==="FIST")togglePause();
-}
-
-function process(g){
- const now=performance.now();
-
- if(g==="NONE"||g==="OPEN"){
-  candidate="";
-  since=0;
-  fired=false;
-  return;
- }
-
- if(g!==candidate){
-  candidate=g;
-  since=now;
-  fired=false;
-  $("gesture").textContent=g+" DETECTED";
-  return;
- }
-
- if(!fired&&now-since>=HOLD&&now-lastAction>=COOLDOWN){
-  fired=true;
-  lastAction=now;
-  perform(g);
- }
-}
-
-async function startCamera(){
- try{
-  if(!navigator.mediaDevices?.getUserMedia){
-   throw new Error("Open this page using HTTPS.");
+  for(const [a,b] of links) {
+    ctx.beginPath();
+    ctx.moveTo(
+      h[a].x*canvas.width,
+      h[a].y*canvas.height
+    );
+    ctx.lineTo(
+      h[b].x*canvas.width,
+      h[b].y*canvas.height
+    );
+    ctx.stroke();
   }
 
-  if(!ai){
-   status("Loading MediaPipe AI...");
+  for(const p of h) {
+    ctx.beginPath();
+    ctx.arc(
+      p.x*canvas.width,
+      p.y*canvas.height,
+      4,0,Math.PI*2
+    );
+    ctx.fillStyle = "#39f0b0";
+    ctx.fill();
+  }
+}
 
-   const vision=await FilesetResolver.forVisionTasks(
-    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-   );
+/* GESTURE ACTIONS */
 
-   ai=await HandLandmarker.createFromOptions(vision,{
-    baseOptions:{
-     modelAssetPath:
-     "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-     delegate:"GPU"
-    },
-    runningMode:"VIDEO",
-    numHands:1
-   });
+function perform(g) {
+  switch(g) {
+    case "OPEN":
+      sendCommand("OPEN_YOUTUBE");
+      break;
+
+    case "INDEX":
+      sendCommand("NEXT");
+      break;
+
+    case "TWO":
+      sendCommand("PREVIOUS");
+      break;
+
+    case "THUMB":
+      sendCommand("PLAY");
+      break;
+
+    case "FIST":
+      sendCommand("PAUSE");
+      break;
+
+    case "VOLUME_UP":
+      sendCommand("VOLUME_UP");
+      break;
+
+    case "VOLUME_DOWN":
+      sendCommand("VOLUME_DOWN");
+      break;
+  }
+}
+
+/* HOLD DETECTION */
+
+function process(g) {
+  const now = performance.now();
+
+  if(g === "NONE") {
+    candidate = "";
+    since = 0;
+    fired = false;
+    $("gesture").textContent = "HAND DETECTED";
+    return;
   }
 
-  stream=await navigator.mediaDevices.getUserMedia({
-   video:{width:640,height:480,facingMode:"user"},
-   audio:false
-  });
-
-  const video=$("video");
-  video.srcObject=stream;
-  await video.play();
-
-  canvas.width=video.videoWidth||640;
-  canvas.height=video.videoHeight||480;
-
-  running=true;
-  status("CAMERA ACTIVE");
-  raf=requestAnimationFrame(loop);
-
- }catch(e){
-  status("Camera error: "+e.message);
- }
-}
-
-function loop(){
- if(!running)return;
-
- const video=$("video");
-
- if(video.readyState>=2&&video.currentTime!==lastTime){
-  lastTime=video.currentTime;
-
-  const result=ai.detectForVideo(video,performance.now());
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-
-  if(result.landmarks?.length){
-   const h=result.landmarks[0];
-   draw(h);
-
-   const f=analyse(h);
-   $("fingerInfo").textContent=
-    "Index "+(f.index?"UP":"DOWN")+
-    " · Middle "+(f.middle?"UP":"DOWN");
-
-   scrolling(h,f);
-   process(classify(f));
-  }else{
-   previousY=null;
-   process("NONE");
-   $("gesture").textContent="WAITING FOR HAND";
+  if(g !== candidate) {
+    candidate = g;
+    since = now;
+    fired = false;
+    $("gesture").textContent = g + " DETECTED";
+    return;
   }
- }
 
- raf=requestAnimationFrame(loop);
+  if(!fired &&
+     now-since >= HOLD &&
+     now-lastAction >= COOLDOWN) {
+
+    fired = true;
+    lastAction = now;
+    perform(g);
+  }
 }
 
-function stopCamera(){
- running=false;
- cancelAnimationFrame(raf);
- if(stream)stream.getTracks().forEach(t=>t.stop());
- stream=null;
- ctx.clearRect(0,0,canvas.width,canvas.height);
- status("CAMERA STOPPED");
+/* AI INITIALIZATION */
+
+async function startCamera() {
+  try {
+    $("start").disabled = true;
+    status("LOADING MEDIAPIPE AI...");
+
+    if(!navigator.mediaDevices?.getUserMedia)
+      throw new Error("Please open this page using HTTPS.");
+
+    if(!ai) {
+      const vision =
+        await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+
+      ai = await HandLandmarker.createFromOptions(
+        vision,{
+          baseOptions:{
+            modelAssetPath:
+            "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+            delegate:"GPU"
+          },
+          runningMode:"VIDEO",
+          numHands:1
+        }
+      );
+    }
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      video:{
+        width:640,
+        height:480,
+        facingMode:"user"
+      },
+      audio:false
+    });
+
+    video.srcObject = stream;
+    await video.play();
+
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+
+    running = true;
+    status("NEXUS AI ACTIVE");
+    $("gesture").textContent = "TRACKING HAND";
+
+    raf = requestAnimationFrame(loop);
+
+  } catch(error) {
+    status("ERROR: " + error.message);
+    $("start").disabled = false;
+  }
 }
 
-/* BUTTONS */
+/* MAIN AI LOOP */
 
-$("load").onclick=loadContent;
+function loop() {
+  if(!running) return;
 
-$("searchBtn").onclick=()=>{
- const q=$("search").value.trim();
- if(q)window.open(
-  "https://www.youtube.com/results?search_query="+encodeURIComponent(q),
-  "_blank"
- );
-};
+  if(video.readyState >= 2 &&
+     video.currentTime !== lastTime) {
 
-$("start").onclick=startCamera;
-$("stop").onclick=stopCamera;
-$("next").onclick=nextVideo;
-$("previous").onclick=previousVideo;
-$("play").onclick=playSelected;
-$("pause").onclick=togglePause;
-$("volumeUp").onclick=()=>changeVolume(10);
-$("volumeDown").onclick=()=>changeVolume(-10);
+    lastTime = video.currentTime;
 
-loadAPI();
+    const result =
+      ai.detectForVideo(video,performance.now());
+
+    ctx.clearRect(
+      0,0,canvas.width,canvas.height
+    );
+
+    if(result.landmarks?.length) {
+      const h = result.landmarks[0];
+
+      draw(h);
+
+      const fingers = analyse(h);
+      const gesture = classify(h,fingers);
+
+      process(gesture);
+
+    } else {
+      process("NONE");
+      $("gesture").textContent = "WAITING FOR HAND";
+    }
+  }
+
+  raf = requestAnimationFrame(loop);
+}
+
+/* START */
+
+$("start").addEventListener("click",startCamera);
+
 </script>
 </body>
 </html>
