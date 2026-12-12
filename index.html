@@ -3,8 +3,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NEXUS AI 3.0</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
 
 <style>
 :root {
@@ -13,204 +17,169 @@
   --line:#1c668b;
   --cyan:#35d5ff;
   --green:#39f0b0;
-  --muted:#a9c5dc;
+  --white:#eaf8ff;
+  --muted:#8da9bd;
 }
-
-* { box-sizing:border-box; }
-
+* {box-sizing:border-box}
 body {
   margin:0;
-  background:radial-gradient(circle at top,#102c49,#06101f 55%);
-  color:#eefaff;
+  background:radial-gradient(circle at top,#102b49,#06101f 65%);
+  color:var(--white);
   font-family:Arial,sans-serif;
-  text-align:center;
+  min-height:100vh;
 }
-
 header {
-  padding:22px 12px 14px;
-  background:#09182a;
-  border-bottom:1px solid #174b6b;
+  padding:18px 24px;
+  border-bottom:1px solid var(--line);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
 }
-
-h1 {
-  margin:0;
+.logo {
   color:var(--cyan);
-  letter-spacing:7px;
-  font-size:clamp(30px,5vw,48px);
-  text-shadow:0 0 18px #168dbb;
-}
-
-header p {
-  color:var(--muted);
-  letter-spacing:2px;
-  font-size:12px;
-}
-
-#status {
-  color:var(--green);
+  font-size:27px;
   font-weight:bold;
-  margin-top:10px;
+  letter-spacing:4px;
 }
-
+header small {color:var(--muted)}
 main {
-  width:min(1100px,96%);
-  margin:18px auto;
+  max-width:1400px;
+  margin:auto;
+  padding:22px;
 }
-
+.layout {
+  display:grid;
+  grid-template-columns:minmax(300px,1fr) minmax(300px,1fr);
+  gap:20px;
+}
 .panel {
-  background:linear-gradient(145deg,#11243c,#0a192c);
-  border:1px solid #1c496a;
+  background:rgba(16,31,53,.94);
+  border:1px solid var(--line);
   border-radius:16px;
   padding:18px;
-  margin:14px auto;
-  box-shadow:0 8px 28px #0005;
+  box-shadow:0 0 22px #001c35;
 }
-
-h2 { color:var(--cyan); margin:4px 0 12px; }
-h3 { color:#bcecff; }
-
-#cameraBox {
+h2 {
+  color:var(--cyan);
+  font-size:17px;
+  letter-spacing:2px;
+  margin-top:0;
+}
+.cameraBox {
   position:relative;
-  width:min(640px,100%);
-  margin:12px auto;
-  background:#000;
-  border:2px solid #168bb7;
+  width:100%;
+  aspect-ratio:4/3;
+  background:#020812;
+  border:1px solid #23678b;
   border-radius:12px;
   overflow:hidden;
-  min-height:180px;
 }
-
-video {
-  display:block;
-  width:100%;
-  transform:scaleX(-1);
-}
-
-canvas {
+#camera,#overlay {
   position:absolute;
   inset:0;
   width:100%;
   height:100%;
+  object-fit:cover;
   transform:scaleX(-1);
-  pointer-events:none;
 }
-
-#gesture {
-  font-size:clamp(20px,3vw,28px);
-  font-weight:bold;
-  color:var(--cyan);
-  margin:8px;
-}
-
-#action {
+#overlay {pointer-events:none}
+.status {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  margin:13px 0;
   color:var(--green);
-  min-height:24px;
-}
-
-.small {
-  color:var(--muted);
   font-size:13px;
-  line-height:1.6;
 }
-
 button {
-  background:#087eb5;
+  background:#103b59;
+  border:1px solid var(--cyan);
   color:white;
-  border:1px solid #37caff;
-  border-radius:9px;
-  padding:11px 17px;
-  margin:5px;
-  font-size:14px;
-  font-weight:bold;
+  padding:12px 16px;
+  border-radius:8px;
   cursor:pointer;
+  font-weight:bold;
+  margin:4px;
 }
-
-button:hover { background:#10a9df; }
-
-button:disabled {
-  opacity:.5;
-  cursor:not-allowed;
-}
-
+button:hover {background:#176087}
+button:disabled {opacity:.5;cursor:not-allowed}
+.primary {background:#08749a}
+.danger {border-color:#ff7180;color:#ffb4bd}
 .grid {
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:10px;
-  max-width:800px;
-  margin:12px auto;
 }
-
-.tile {
-  background:#0b1b2e;
-  border:1px solid #205879;
+.app {
+  min-height:105px;
+  background:#0a2944;
+  border:1px solid #245c7d;
   border-radius:12px;
-  padding:14px;
+  padding:15px;
+  cursor:pointer;
 }
-
-.tile button { width:100%; }
-
-.mode { display:none; }
-.mode.active { display:block; }
-
-#player {
-  width:min(720px,100%);
-  margin:14px auto;
-  aspect-ratio:16/9;
-  background:#000;
-  border-radius:12px;
-  overflow:hidden;
+.app:hover {border-color:var(--cyan)}
+.app strong {
+  display:block;
+  color:var(--cyan);
+  margin-bottom:8px;
 }
-
-#player iframe {
-  width:100%;
-  height:100%;
-  border:0;
-}
-
-.slide-shell {
-  background:#071323;
-  border:1px solid #25729a;
-  border-radius:14px;
-  padding:10px;
-}
-
-.slide {
-  display:none;
-  min-height:300px;
-  aspect-ratio:16/9;
-  padding:clamp(18px,5vw,55px);
-  background:linear-gradient(135deg,#0b2742,#071321);
-  border-radius:10px;
-  align-items:center;
-  justify-content:center;
-  flex-direction:column;
-}
-
-.slide.active { display:flex; }
-
-.slide h2 { font-size:clamp(24px,4vw,42px); }
-
-.slide p {
-  font-size:clamp(15px,2vw,21px);
-  line-height:1.5;
-  color:#d8efff;
-  max-width:720px;
-}
-
-.slide-number {
-  color:#78b9d7;
+.app span {font-size:12px;color:var(--muted)}
+#message {
+  min-height:42px;
+  padding:12px;
+  background:#071727;
+  border-radius:8px;
+  color:var(--green);
+  margin-top:12px;
   font-size:13px;
 }
-
+.modePanel {display:none}
+.modePanel.active {display:block}
+.videoList {
+  max-height:250px;
+  overflow:auto;
+  margin-top:12px;
+}
+.videoItem {
+  padding:10px;
+  border-bottom:1px solid #24445d;
+  font-size:13px;
+}
+.videoItem.selected {
+  background:#16445a;
+  border:1px solid var(--cyan);
+}
+.gestureGuide {
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.8;
+}
+.slide {
+  min-height:260px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  background:linear-gradient(135deg,#102c4c,#071525);
+  border:1px solid var(--cyan);
+  border-radius:14px;
+  padding:25px;
+}
+.slide h1 {color:var(--cyan);font-size:32px}
+.slide p {font-size:18px;line-height:1.5}
 footer {
-  padding:20px;
-  color:#6e9bb4;
+  text-align:center;
+  color:var(--muted);
+  padding:22px;
   font-size:12px;
 }
-
-@media(max-width:520px) {
-  .panel { padding:13px; }
-  .slide { min-height:250px; }
+@media(max-width:800px) {
+  .layout {grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -218,1543 +187,582 @@ footer {
 <body>
 
 <header>
-  <h1>NEXUS AI</h1>
-  <p>INTELLIGENT GESTURE CONTROL SYSTEM · TECHNOSIUM PROJECT</p>
-  <div id="status">READY — START THE CAMERA</div>
+  <div>
+    <div class="logo">NEXUS AI</div>
+    <small>GESTURE CONTROL INTERFACE 3.0</small>
+  </div>
+  <div id="state">SYSTEM STANDBY</div>
 </header>
 
 <main>
-
-<!-- CAMERA PANEL -->
+<div class="layout">
 
 <section class="panel">
+  <h2>CAMERA CONTROL CENTRE</h2>
 
-  <h2>LIVE AI HAND TRACKING</h2>
-
-  <div id="cameraBox">
-    <video id="video" autoplay muted playsinline></video>
-    <canvas id="canvas"></canvas>
+  <div class="cameraBox">
+    <video id="camera" autoplay playsinline muted></video>
+    <canvas id="overlay"></canvas>
   </div>
 
-  <div id="gesture">WAITING FOR HAND</div>
+  <div class="status">
+    <span id="cameraStatus">CAMERA OFF</span>
+    <span id="gesture">NO HAND DETECTED</span>
+  </div>
 
-  <p id="action">
-    Press START CAMERA and allow camera access.
-  </p>
+  <button class="primary" id="start">START CAMERA</button>
+  <button class="danger" id="stop">STOP CAMERA</button>
 
-  <p id="fingerInfo" class="small">
-    Finger tracking: waiting
-  </p>
+  <div id="message">Start the camera and show an open palm to activate controls.</div>
 
-  <button id="startBtn">START CAMERA</button>
-  <button id="stopBtn">STOP CAMERA</button>
-
+  <h2 style="margin-top:22px">GESTURE GUIDE</h2>
+  <div class="gestureGuide">
+    Open palm — Activate gesture controls<br>
+    Index finger — Play / pause<br>
+    Two fingers — Next thumbnail<br>
+    Thumb only — Previous thumbnail<br>
+    OK sign — Select thumbnail<br>
+    Thumb + index sideways — Music / volume up<br>
+    Four fingers — Presentation / volume down<br>
+    Fist — Stop YouTube and return home
+  </div>
 </section>
 
-
-<!-- HOME PANEL -->
-
-<section id="homePanel" class="panel">
-
+<section class="panel">
   <h2>NEXUS CONTROL CENTRE</h2>
 
-  <p class="small">
-    Control applications using hand gestures.
-  </p>
-
-  <div class="grid">
-
-    <div class="tile">
-      <h3>GOOGLE</h3>
-      <button data-app="google">OPEN GOOGLE</button>
+  <div id="homePanel" class="modePanel active">
+    <div class="grid">
+      <div class="app" onclick="openMode('YOUTUBE')">
+        <strong>YOUTUBE</strong>
+        <span>Browse and control videos</span>
+      </div>
+      <div class="app" onclick="openMode('MUSIC')">
+        <strong>MUSIC MODE</strong>
+        <span>Gesture-controlled YouTube music</span>
+      </div>
+      <div class="app" onclick="openMode('PRESENTATION')">
+        <strong>PRESENTATION</strong>
+        <span>Control presentation slides</span>
+      </div>
+      <div class="app" onclick="openWebsite('https://www.google.com')">
+        <strong>GOOGLE</strong>
+        <span>Open Google</span>
+      </div>
+      <div class="app" onclick="openWebsite('https://www.canva.com')">
+        <strong>CANVA</strong>
+        <span>Open Canva</span>
+      </div>
     </div>
-
-    <div class="tile">
-      <h3>CANVA</h3>
-      <button data-app="canva">OPEN CANVA</button>
-    </div>
-
-    <div class="tile">
-      <h3>YOUTUBE</h3>
-      <button data-app="youtube">OPEN YOUTUBE</button>
-    </div>
-
-    <div class="tile">
-      <h3>NOTEPAD</h3>
-      <button data-app="notepad">OPEN NOTEPAD</button>
-    </div>
-
-    <div class="tile">
-      <h3>CALCULATOR</h3>
-      <button data-app="calculator">OPEN CALCULATOR</button>
-    </div>
-
-    <div class="tile">
-      <h3>CHROME</h3>
-      <button data-app="chrome">OPEN CHROME INFO</button>
-    </div>
-
   </div>
 
-  <div class="grid">
-
-    <div class="tile">
-      <h3>MUSIC MODE</h3>
-      <button id="openMusic">OPEN MUSIC</button>
-    </div>
-
-    <div class="tile">
-      <h3>PRESENTATION MODE</h3>
-      <button id="openPresentation">OPEN PRESENTATION</button>
-    </div>
-
+  <div id="youtubePanel" class="modePanel">
+    <h2>YOUTUBE GESTURE MODE</h2>
+    <p class="gestureGuide">Use your hand to navigate thumbnails and control playback.</p>
+    <button onclick="sendYouTubeGestureCommand('OPEN_YOUTUBE')">OPEN YOUTUBE SPLIT SCREEN</button>
+    <button onclick="sendYouTubeGestureCommand('LIST')">REFRESH VIDEO LIST</button>
+    <button onclick="sendYouTubeGestureCommand('TOGGLE_PLAY')">PLAY / PAUSE</button>
+    <button onclick="sendYouTubeGestureCommand('VOLUME_UP')">VOLUME UP</button>
+    <button onclick="sendYouTubeGestureCommand('VOLUME_DOWN')">VOLUME DOWN</button>
+    <button onclick="sendYouTubeGestureCommand('STOP_YOUTUBE')" class="danger">CLOSE YOUTUBE</button>
+    <div id="videoList" class="videoList">Open YouTube to find videos.</div>
+    <button onclick="goHome()">NEXUS HOME</button>
   </div>
 
-  <p class="small">
-    HOME GESTURES:<br>
-    Thumb + Index = Music<br>
-    Four fingers = Presentation<br>
-    Index = Google<br>
-    Thumb only = Canva<br>
-    Two fingers = YouTube
-  </p>
+  <div id="musicPanel" class="modePanel">
+    <h2>MUSIC MODE</h2>
+    <p class="gestureGuide">
+      Music is played through the YouTube window.<br>
+      Index finger — Play / pause<br>
+      Two fingers — Next video thumbnail<br>
+      Thumb only — Previous thumbnail<br>
+      Thumb + index sideways — Volume up
+    </p>
+    <button onclick="sendYouTubeGestureCommand('OPEN_YOUTUBE')">OPEN YOUTUBE MUSIC</button>
+    <button onclick="sendYouTubeGestureCommand('TOGGLE_PLAY')">PLAY / PAUSE</button>
+    <button onclick="sendYouTubeGestureCommand('VOLUME_UP')">VOLUME UP</button>
+    <button onclick="sendYouTubeGestureCommand('VOLUME_DOWN')">VOLUME DOWN</button>
+    <button onclick="goHome()">NEXUS HOME</button>
+  </div>
 
+  <div id="presentationPanel" class="modePanel">
+    <h2>PRESENTATION MODE</h2>
+    <div class="slide">
+      <h1 id="slideTitle">NEXUS AI</h1>
+      <p id="slideText">Welcome to the NEXUS AI presentation.</p>
+      <small id="slideNumber">SLIDE 1 / 5</small>
+    </div>
+    <button onclick="previousSlide()">PREVIOUS SLIDE</button>
+    <button onclick="nextSlide()">NEXT SLIDE</button>
+    <button onclick="startPresentation()">START PRESENTATION</button>
+    <button onclick="goHome()">NEXUS HOME</button>
+  </div>
 </section>
 
-
-<!-- YOUTUBE PANEL -->
-
-<section id="youtubePanel" class="panel mode">
-
-  <h2>▶ NEXUS YOUTUBE CONTROL</h2>
-
-  <p class="small">
-    Control normal YouTube videos in another Chrome tab.
-  </p>
-
-  <div class="grid">
-
-    <div class="tile">
-      <h3>PLAY / PAUSE</h3>
-      <p class="small">Index finger</p>
-    </div>
-
-    <div class="tile">
-      <h3>NEXT VIDEO</h3>
-      <p class="small">Two fingers</p>
-    </div>
-
-    <div class="tile">
-      <h3>PREVIOUS VIDEO</h3>
-      <p class="small">Thumb only</p>
-    </div>
-
-    <div class="tile">
-      <h3>VOLUME UP</h3>
-      <p class="small">Thumb + Index</p>
-    </div>
-
-    <div class="tile">
-      <h3>VOLUME DOWN</h3>
-      <p class="small">Four fingers</p>
-    </div>
-
-    <div class="tile">
-      <h3>HOME</h3>
-      <p class="small">Open palm</p>
-    </div>
-
-  </div>
-
-  <button id="youtubeHome">BACK HOME</button>
-
-</section>
-
-
-<!-- MUSIC PANEL -->
-
-<section id="musicPanel" class="panel mode">
-
-  <h2>🎵 NEXUS MUSIC MODE</h2>
-
-  <p class="small">
-    Preset YouTube music stream. No URL required.
-  </p>
-
-  <div id="player">
-    <div style="padding:35px;color:#bcecff">
-      Loading music player...
-    </div>
-  </div>
-
-  <button id="musicStart">START / UNMUTE MUSIC</button>
-  <button id="musicPlayPause">PLAY / PAUSE</button>
-  <button id="musicNext">NEXT TRACK</button>
-  <button id="musicPrevious">PREVIOUS TRACK</button>
-  <button id="musicHome">BACK HOME</button>
-
-  <p class="small">
-    Index = Play / Pause<br>
-    Two fingers = Next<br>
-    Thumb only = Previous<br>
-    Open palm = Home<br>
-    Fist = Stop and Home
-  </p>
-
-</section>
-
-
-<!-- PRESENTATION PANEL -->
-
-<section id="presentationPanel" class="panel mode">
-
-  <h2>📊 NEXUS AI PRESENTATION</h2>
-
-  <p class="small">
-    Built-in Technosium presentation.
-  </p>
-
-  <div class="slide-shell">
-
-    <div class="slide active">
-      <div class="slide-number">NEXUS AI · 1 / 6</div>
-      <h2>NEXUS AI</h2>
-      <p>Intelligent Gesture-Controlled Computer Interface</p>
-      <p>TECHNOSIUM PROJECT</p>
-    </div>
-
-    <div class="slide">
-      <div class="slide-number">NEXUS AI · 2 / 6</div>
-      <h2>What is NEXUS AI?</h2>
-      <p>
-        NEXUS AI is a browser-based project that uses a webcam
-        and hand tracking to recognise simple gestures and
-        control computer features.
-      </p>
-    </div>
-
-    <div class="slide">
-      <div class="slide-number">NEXUS AI · 3 / 6</div>
-      <h2>How does it work?</h2>
-      <p>
-        The webcam captures the hand. MediaPipe detects hand
-        landmarks. NEXUS analyses finger positions, recognises
-        a gesture and performs the matching action.
-      </p>
-    </div>
-
-    <div class="slide">
-      <div class="slide-number">NEXUS AI · 4 / 6</div>
-      <h2>Main Features</h2>
-      <p>
-        Gesture-based navigation · Web application shortcuts ·
-        Music controls · Built-in presentation ·
-        Live hand-tracking visualisation.
-      </p>
-    </div>
-
-    <div class="slide">
-      <div class="slide-number">NEXUS AI · 5 / 6</div>
-      <h2>Technology Used</h2>
-      <p>
-        HTML structures the application. CSS creates the
-        interface. JavaScript handles interaction.
-        MediaPipe provides real-time hand landmark detection.
-      </p>
-    </div>
-
-    <div class="slide">
-      <div class="slide-number">NEXUS AI · 6 / 6</div>
-      <h2>Thank You</h2>
-      <p>
-        NEXUS AI — making computer interaction more natural
-        through hand gestures.
-      </p>
-    </div>
-
-  </div>
-
-  <p id="slideCount" class="small">Slide 1 of 6</p>
-
-  <button id="prevSlide">PREVIOUS SLIDE</button>
-  <button id="nextSlide">NEXT SLIDE</button>
-  <button id="startShow">START / RESTART</button>
-  <button id="presentationHome">BACK HOME</button>
-
-  <p class="small">
-    Index = Next slide<br>
-    Two fingers = Previous slide<br>
-    OK sign = Start presentation<br>
-    Open palm = Home<br>
-    Fist = Stop and Home
-  </p>
-
-</section>
-
+</div>
 </main>
 
-<footer>
-  NEXUS AI · TECHNOSIUM PROJECT · VERSION 3.0
-</footer>
+<footer>NEXUS AI 3.0 | HAND GESTURE INTERFACE</footer>
 
+<script>
+"use strict";
 
-<script type="module">
-
-import {
-  FilesetResolver,
-  HandLandmarker
-} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
-
-
-/* =====================================
-   ELEMENTS AND VARIABLES
-===================================== */
-
-const $ = id => document.getElementById(id);
-
-const video = $("video");
-const canvas = $("canvas");
+const cameraEl = document.getElementById("camera");
+const canvas = document.getElementById("overlay");
 const ctx = canvas.getContext("2d");
 
-let handLandmarker = null;
-let cameraStream = null;
-let running = false;
+const stateEl = document.getElementById("state");
+const gestureEl = document.getElementById("gesture");
+const cameraStatus = document.getElementById("cameraStatus");
+const messageEl = document.getElementById("message");
 
-let mode = "HOME";
+let stream = null;
+let hands = null;
+let camera = null;
+let enabled = false;
 
-let lastVideoTime = -1;
-let rafId = 0;
+let currentMode = "HOME";
+let lastGesture = "";
+let gestureSince = 0;
+let lastAction = 0;
+let selectedIndex = 0;
+let videoItems = [];
 
-let candidate = "";
-let candidateSince = 0;
-let lastActionAt = 0;
-let neutralSince = 0;
-let actionFired = false;
+let slides = [
+  {
+    title:"NEXUS AI",
+    text:"An intelligent hand gesture control interface."
+  },
+  {
+    title:"GESTURE RECOGNITION",
+    text:"NEXUS uses a camera to recognise hand movements."
+  },
+  {
+    title:"YOUTUBE CONTROL",
+    text:"Navigate video thumbnails and control playback."
+  },
+  {
+    title:"MUSIC MODE",
+    text:"Control music playback using hand gestures."
+  },
+  {
+    title:"THANK YOU",
+    text:"Welcome to the future of gesture-based computing."
+  }
+];
 
-const HOLD_MS = 650;
-const COOLDOWN_MS = 1100;
-
-let ytPlayer = null;
 let slideIndex = 0;
 
-const slides = [...document.querySelectorAll(".slide")];
-
-
-/* =====================================
-   STATUS
-===================================== */
-
-function setStatus(message) {
-  $("status").textContent = message;
+function say(message) {
+  messageEl.textContent = message;
 }
 
-function setAction(message) {
-  $("action").textContent = message;
-}
+function showMode(mode) {
+  currentMode = mode;
 
+  document.querySelectorAll(".modePanel").forEach(panel => {
+    panel.classList.remove("active");
+  });
 
-/* =====================================
-   YOUTUBE EXTENSION COMMUNICATION
-===================================== */
-
-function sendYouTubeGestureCommand(command) {
-
-  // This message type must match nexus-bridge.js.
-  window.postMessage({
-    source: "NEXUS_AI",
-    type: "NEXUS_YT_COMMAND",
-    command: command
-  }, window.location.origin);
-
-  setAction("YouTube command sent: " + command);
-
-}
-
-
-/* =====================================
-   MODE MANAGEMENT
-===================================== */
-
-function resetGestureState() {
-
-  candidate = "";
-  candidateSince = 0;
-  actionFired = false;
-  neutralSince = 0;
-
-}
-
-function showMode(nextMode) {
-
-  mode = nextMode;
-
-  $("homePanel").style.display =
-    nextMode === "HOME" ? "block" : "none";
-
-  $("musicPanel").classList.toggle(
-    "active", nextMode === "MUSIC"
+  const panel = document.getElementById(
+    mode === "HOME" ? "homePanel" :
+    mode === "YOUTUBE" ? "youtubePanel" :
+    mode === "MUSIC" ? "musicPanel" :
+    "presentationPanel"
   );
 
-  $("presentationPanel").classList.toggle(
-    "active", nextMode === "PRESENTATION"
-  );
+  if (panel) panel.classList.add("active");
 
-  $("youtubePanel").classList.toggle(
-    "active", nextMode === "YOUTUBE"
-  );
-
-  if (nextMode === "MUSIC") {
-    startMusicMode();
-  }
-
-  if (nextMode === "PRESENTATION") {
-    showSlide(slideIndex);
-  }
-
-  if (nextMode === "YOUTUBE") {
-    setAction("YouTube gesture control activated.");
-  }
-
-  resetGestureState();
-
+  stateEl.textContent = mode + " MODE";
 }
-
 
 function goHome() {
-
-  if (mode === "MUSIC" && ytPlayer) {
-    try {
-      ytPlayer.pauseVideo();
-    } catch(e) {}
+  if (currentMode === "YOUTUBE" || currentMode === "MUSIC") {
+    sendYouTubeGestureCommand("STOP_YOUTUBE");
   }
 
   showMode("HOME");
-
-  $("gesture").textContent = "NEXUS HOME";
-
-  setAction("Home screen ready.");
-
+  say("Returned to NEXUS home.");
 }
 
+function openMode(mode) {
+  showMode(mode);
 
-/* =====================================
-   APPLICATION OPENING
-===================================== */
-
-function openApp(name) {
-
-  if (name === "youtube") {
-
-    showMode("YOUTUBE");
-
+  if (mode === "YOUTUBE" || mode === "MUSIC") {
     sendYouTubeGestureCommand("OPEN_YOUTUBE");
+  }
 
+  if (mode === "PRESENTATION") {
+    updateSlide();
+  }
+}
+
+function openWebsite(url) {
+  window.open(url, "_blank", "noopener");
+  say("Opening website.");
+}
+
+function sendYouTubeGestureCommand(command, value) {
+  window.postMessage({
+    source:"NEXUS_AI",
+    type:"NEXUS_YT_COMMAND",
+    command,
+    value
+  }, window.location.origin);
+
+  say("Sending command: " + command);
+}
+
+window.addEventListener("message", event => {
+  if (event.source !== window) return;
+  if (event.origin !== window.location.origin) return;
+
+  const data = event.data;
+
+  if (
+    !data ||
+    data.source !== "NEXUS_EXTENSION" ||
+    data.type !== "NEXUS_COMMAND_RESULT"
+  ) return;
+
+  const response = data.response || {};
+
+  if (response.message) say(response.message);
+  if (response.error) say(response.error);
+
+  if (response.videos) {
+    renderVideos(response.videos);
+  }
+});
+
+function renderVideos(items) {
+  videoItems = items || [];
+
+  const box = document.getElementById("videoList");
+  box.innerHTML = "";
+
+  if (!videoItems.length) {
+    box.textContent = "No video thumbnails found. Open YouTube home or search results.";
     return;
   }
 
-  const urls = {
-
-    google: "https://www.google.com/",
-
-    canva: "https://www.canva.com/",
-
-    notepad: "https://onlinenotepad.org/notepad",
-
-    calculator: "https://www.google.com/search?q=calculator"
-
-  };
-
-  if (name === "chrome") {
-
-    setAction("NEXUS is already running in Chrome.");
-
-    return;
-  }
-
-  if (urls[name]) {
-
-    const tab = window.open(
-      urls[name],
-      "_blank"
-    );
-
-    setAction(
-      tab
-        ? name.toUpperCase() + " opened."
-        : "Allow pop-ups for this website."
-    );
-
-  }
-
-}
-
-
-/* =====================================
-   HAND TRACKING CALCULATIONS
-===================================== */
-
-function distance(a, b) {
-
-  return Math.hypot(
-    a.x - b.x,
-    a.y - b.y
+  selectedIndex = Math.min(
+    selectedIndex,
+    videoItems.length - 1
   );
 
+  videoItems.forEach((item, index) => {
+    const div = document.createElement("div");
+    div.className = "videoItem" +
+      (index === selectedIndex ? " selected" : "");
+
+    div.textContent =
+      (index === selectedIndex ? "▶ " : "") +
+      (index + 1) + ". " + item.title;
+
+    box.appendChild(div);
+  });
 }
 
-
-function fingerExtended(h, mcp, pip, tip) {
-
-  const wrist = h[0];
-  const base = h[mcp];
-  const joint = h[pip];
-  const end = h[tip];
-
-  const ux = base.x - wrist.x;
-  const uy = base.y - wrist.y;
-
-  const length = Math.hypot(ux, uy);
-
-  if (length < 0.001) return false;
-
-  const tipProjection =
-    (end.x - wrist.x) * ux / length +
-    (end.y - wrist.y) * uy / length;
-
-  const jointProjection =
-    (joint.x - wrist.x) * ux / length +
-    (joint.y - wrist.y) * uy / length;
-
-  return tipProjection > jointProjection + 0.025;
-
+function fingerUp(lm, tip, pip) {
+  return lm[tip].y < lm[pip].y;
 }
 
+function classify(lm) {
+  const index = fingerUp(lm, 8, 6);
+  const middle = fingerUp(lm, 12, 10);
+  const ring = fingerUp(lm, 16, 14);
+  const pinky = fingerUp(lm, 20, 18);
 
-function thumbExtended(h) {
+  const thumbExtended =
+    Math.abs(lm[4].x - lm[2].x) > 0.08;
 
-  const palm = distance(h[0], h[9]);
+  const count = [index, middle, ring, pinky]
+    .filter(Boolean).length;
 
-  if (palm < 0.001) return false;
+  const pinch = Math.hypot(
+    lm[4].x - lm[8].x,
+    lm[4].y - lm[8].y
+  ) < 0.055;
 
-  const tipAway = distance(h[4], h[5]);
-  const jointAway = distance(h[3], h[5]);
-
-  const tipFromWrist = distance(h[4], h[0]);
-  const jointFromWrist = distance(h[3], h[0]);
-
-  return (
-    tipAway > jointAway + palm * 0.10 &&
-    tipFromWrist > jointFromWrist + palm * 0.08 &&
-    distance(h[1], h[4]) > palm * 0.35
-  );
-
-}
-
-
-function analyseHand(h) {
-
-  return {
-
-    thumb: thumbExtended(h),
-
-    index: fingerExtended(h, 5, 6, 8),
-
-    middle: fingerExtended(h, 9, 10, 12),
-
-    ring: fingerExtended(h, 13, 14, 16),
-
-    pinky: fingerExtended(h, 17, 18, 20)
-
-  };
-
-}
-
-
-/* =====================================
-   OK SIGN
-===================================== */
-
-function isOkSign(h, f) {
-
-  const palm = distance(h[0], h[9]);
-
-  return (
-    distance(h[4], h[8]) < palm * 0.35 &&
-    f.middle &&
-    f.ring &&
-    f.pinky
-  );
-
-}
-
-
-/* =====================================
-   GESTURE CLASSIFICATION
-===================================== */
-
-function classify(f) {
-
-  const {
-    thumb,
-    index,
-    middle,
-    ring,
-    pinky
-  } = f;
-
-  // Open palm
-
-  if (
-    thumb && index && middle &&
-    ring && pinky
-  ) {
-    return "HOME";
+  if (pinch && middle && ring && pinky) {
+    return "CONFIRM";
   }
 
-  // Four fingers without thumb
-
-  if (
-    !thumb && index && middle &&
-    ring && pinky
-  ) {
-    return "PRESENTATION";
+  if (count === 4 && thumbExtended) {
+    return "OPEN_PALM";
   }
 
-  // Thumb and index
+  if (count === 0 && !thumbExtended) {
+    return "FIST";
+  }
 
   if (
-    thumb && index &&
-    !middle && !ring && !pinky
+    index && !middle && !ring && !pinky &&
+    thumbExtended &&
+    Math.abs(lm[8].y - lm[5].y) < 0.12
   ) {
     return "MUSIC";
   }
 
-  // Index finger
-
-  if (
-    !thumb && index &&
-    !middle && !ring && !pinky
-  ) {
-    return "INDEX";
-  }
-
-  // Thumb only
-
-  if (
-    thumb && !index &&
-    !middle && !ring && !pinky
-  ) {
+  if (count === 0 && thumbExtended &&
+      lm[4].y < lm[3].y) {
     return "THUMB";
   }
 
-  // Two fingers
+  if (count === 1 && index) return "INDEX";
 
-  if (
-    !thumb && index && middle &&
-    !ring && !pinky
-  ) {
-    return "TWO";
-  }
+  if (count === 2 && index && middle) return "TWO";
 
-  // Closed fist
+  if (count === 4) return "PRESENTATION";
 
-  if (
-    !thumb && !index &&
-    !middle && !ring && !pinky
-  ) {
-    return "FIST";
-  }
-
-  return "NONE";
-
+  return "UNKNOWN";
 }
-
-
-/* =====================================
-   HAND DRAWING
-===================================== */
-
-function drawHand(landmarks) {
-
-  const w = canvas.width;
-  const h = canvas.height;
-
-  const links = [
-
-    [0,1],[1,2],[2,3],[3,4],
-
-    [0,5],[5,6],[6,7],[7,8],
-
-    [5,9],[9,10],[10,11],[11,12],
-
-    [9,13],[13,14],[14,15],[15,16],
-
-    [13,17],[17,18],[18,19],[19,20],
-
-    [0,17]
-
-  ];
-
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = "#00bfff";
-
-  for (const [a,b] of links) {
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-      landmarks[a].x * w,
-      landmarks[a].y * h
-    );
-
-    ctx.lineTo(
-      landmarks[b].x * w,
-      landmarks[b].y * h
-    );
-
-    ctx.stroke();
-
-  }
-
-  for (const p of landmarks) {
-
-    ctx.beginPath();
-
-    ctx.arc(
-      p.x * w,
-      p.y * h,
-      4.5,
-      0,
-      Math.PI * 2
-    );
-
-    ctx.fillStyle = "#39f0b0";
-
-    ctx.fill();
-
-  }
-
-}
-
-
-/* =====================================
-   GESTURE ACTIONS
-===================================== */
 
 function gestureAction(g) {
-
-  // HOME MODE
-
-  if (mode === "HOME") {
-
-    if (g === "MUSIC") {
-      showMode("MUSIC");
-      return;
-    }
-
-    if (g === "PRESENTATION") {
-      showMode("PRESENTATION");
-      return;
-    }
-
-    if (g === "INDEX") {
-      openApp("google");
-      return;
-    }
-
-    if (g === "THUMB") {
-      openApp("canva");
-      return;
-    }
-
-    if (g === "TWO") {
-      openApp("youtube");
-      return;
-    }
-
+  if (currentMode === "HOME") {
+    if (g === "TWO") openMode("YOUTUBE");
+    else if (g === "MUSIC") openMode("MUSIC");
+    else if (g === "PRESENTATION") openMode("PRESENTATION");
+    else if (g === "INDEX") openWebsite("https://www.google.com");
+    else if (g === "THUMB") openWebsite("https://www.canva.com");
     return;
-
   }
 
-
-  // HOME GESTURE IN OTHER MODES
-
-  if (g === "HOME" || g === "FIST") {
-
-    if (mode === "MUSIC" && ytPlayer) {
-
-      try {
-        ytPlayer.pauseVideo();
-      } catch(e) {}
-
-    }
-
-    goHome();
-
-    return;
-
-  }
-
-
-  // NORMAL YOUTUBE MODE
-
-  if (mode === "YOUTUBE") {
-
+  if (currentMode === "YOUTUBE") {
     if (g === "INDEX") {
-
       sendYouTubeGestureCommand("TOGGLE_PLAY");
-
     }
-
     else if (g === "TWO") {
-
-      sendYouTubeGestureCommand("NEXT");
-
+      sendYouTubeGestureCommand("MOVE_RIGHT");
     }
-
     else if (g === "THUMB") {
-
-      sendYouTubeGestureCommand("PREVIOUS");
-
+      sendYouTubeGestureCommand("MOVE_LEFT");
     }
-
-    else if (g === "MUSIC") {
-
-      sendYouTubeGestureCommand("VOLUME_UP");
-
-    }
-
-    else if (g === "PRESENTATION") {
-
-      sendYouTubeGestureCommand("VOLUME_DOWN");
-
-    }
-
-    return;
-
-  }
-
-
-  // MUSIC MODE
-
-  if (mode === "MUSIC") {
-
-    if (g === "INDEX") {
-      musicPlayPause();
-    }
-
-    else if (g === "TWO") {
-      musicNext();
-    }
-
-    else if (g === "THUMB") {
-      musicPrevious();
-    }
-
-    return;
-
-  }
-
-
-  // PRESENTATION MODE
-
-  if (mode === "PRESENTATION") {
-
-    if (g === "INDEX") {
-      changeSlide(1);
-    }
-
-    else if (g === "TWO") {
-      changeSlide(-1);
-    }
-
     else if (g === "CONFIRM") {
-      startPresentation();
+      sendYouTubeGestureCommand("SELECT");
     }
-
-  }
-
-}
-
-
-/* =====================================
-   GESTURE HOLD DETECTION
-===================================== */
-
-function processGesture(g) {
-
-  const now = performance.now();
-
-  if (g === "NONE") {
-
-    if (!neutralSince) {
-      neutralSince = now;
+    else if (g === "MUSIC") {
+      sendYouTubeGestureCommand("VOLUME_UP");
     }
-
-    if (now - neutralSince > 400) {
-      resetGestureState();
+    else if (g === "PRESENTATION") {
+      sendYouTubeGestureCommand("VOLUME_DOWN");
     }
-
+    else if (g === "FIST") {
+      sendYouTubeGestureCommand("STOP_YOUTUBE");
+      showMode("HOME");
+    }
     return;
-
   }
 
-  neutralSince = 0;
-
-  if (g !== candidate) {
-
-    candidate = g;
-    candidateSince = now;
-    actionFired = false;
-
-    $("gesture").textContent = g + " DETECTED";
-
+  if (currentMode === "MUSIC") {
+    if (g === "INDEX") {
+      sendYouTubeGestureCommand("TOGGLE_PLAY");
+    }
+    else if (g === "TWO") {
+      sendYouTubeGestureCommand("NEXT");
+    }
+    else if (g === "THUMB") {
+      sendYouTubeGestureCommand("PREVIOUS");
+    }
+    else if (g === "MUSIC") {
+      sendYouTubeGestureCommand("VOLUME_UP");
+    }
+    else if (g === "PRESENTATION") {
+      sendYouTubeGestureCommand("VOLUME_DOWN");
+    }
+    else if (g === "FIST") {
+      sendYouTubeGestureCommand("STOP_YOUTUBE");
+      showMode("HOME");
+    }
     return;
-
   }
 
-  if (
-    !actionFired &&
-    now - candidateSince >= HOLD_MS &&
-    now - lastActionAt >= COOLDOWN_MS
-  ) {
-
-    actionFired = true;
-    lastActionAt = now;
-
-    $("gesture").textContent = g;
-
-    gestureAction(g);
-
+  if (currentMode === "PRESENTATION") {
+    if (g === "INDEX") nextSlide();
+    else if (g === "TWO") previousSlide();
+    else if (g === "CONFIRM") startPresentation();
+    else if (g === "FIST") showMode("HOME");
   }
-
 }
 
+function onResults(results) {
+  canvas.width = cameraEl.videoWidth || 640;
+  canvas.height = cameraEl.videoHeight || 480;
 
-/* =====================================
-   INITIALISE MEDIAPIPE
-===================================== */
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-async function initialiseAI() {
+  const landmarks = results.multiHandLandmarks &&
+    results.multiHandLandmarks[0];
 
-  setStatus("LOADING HAND-TRACKING AI...");
-
-  const vision = await FilesetResolver.forVisionTasks(
-    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-  );
-
-  const options = {
-
-    baseOptions: {
-
-      modelAssetPath:
-        "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
-
-    },
-
-    runningMode: "VIDEO",
-
-    numHands: 1,
-
-    minHandDetectionConfidence: 0.65,
-
-    minHandPresenceConfidence: 0.65,
-
-    minTrackingConfidence: 0.65
-
-  };
-
-  try {
-
-    handLandmarker = await HandLandmarker.createFromOptions(
-      vision,
-      {
-        ...options,
-        baseOptions: {
-          ...options.baseOptions,
-          delegate: "GPU"
-        }
-      }
-    );
-
-  } catch (gpuError) {
-
-    console.warn("GPU unavailable. Trying CPU.", gpuError);
-
-    handLandmarker = await HandLandmarker.createFromOptions(
-      vision,
-      {
-        ...options,
-        baseOptions: {
-          ...options.baseOptions,
-          delegate: "CPU"
-        }
-      }
-    );
-
+  if (!landmarks) {
+    gestureEl.textContent = "NO HAND DETECTED";
+    lastGesture = "";
+    return;
   }
 
-  setStatus("AI READY — CAMERA NOT STARTED");
-
-}
-
-
-/* =====================================
-   START CAMERA
-===================================== */
-
-async function startCamera() {
-
-  try {
-
-    if (!navigator.mediaDevices?.getUserMedia) {
-
-      throw new Error(
-        "Camera requires HTTPS or localhost. Open your GitHub Pages HTTPS website."
-      );
-
-    }
-
-    if (!handLandmarker) {
-      await initialiseAI();
-    }
-
-    if (cameraStream) {
-
-      cameraStream.getTracks().forEach(
-        track => track.stop()
-      );
-
-    }
-
-    cameraStream = await navigator.mediaDevices.getUserMedia({
-
-      video: {
-
-        facingMode: "user",
-
-        width: { ideal: 640 },
-
-        height: { ideal: 480 }
-
-      },
-
-      audio: false
-
+  if (window.drawConnectors && window.HAND_CONNECTIONS) {
+    drawConnectors(ctx, landmarks, HAND_CONNECTIONS, {
+      color:"#35d5ff",
+      lineWidth:3
     });
 
-    video.srcObject = cameraStream;
-
-    await video.play();
-
-    canvas.width = video.videoWidth || 640;
-
-    canvas.height = video.videoHeight || 480;
-
-    running = true;
-
-    lastVideoTime = -1;
-
-    resetGestureState();
-
-    setStatus("SYSTEM ONLINE — HAND TRACKING ACTIVE");
-
-    setAction("Show one hand clearly inside the camera frame.");
-
-    cancelAnimationFrame(rafId);
-
-    rafId = requestAnimationFrame(detectLoop);
-
+    drawLandmarks(ctx, landmarks, {
+      color:"#42e6a4",
+      lineWidth:1,
+      radius:3
+    });
   }
 
-  catch(err) {
+  const gesture = classify(landmarks);
+  gestureEl.textContent = gesture.replaceAll("_", " ");
 
-    setStatus("CAMERA / AI ERROR");
+  const now = Date.now();
 
-    setAction(
-      err.message ||
-      "Could not start the camera. Check permissions and internet."
-    );
-
+  if (gesture === "OPEN_PALM") {
+    enabled = true;
+    stateEl.textContent = currentMode + " - GESTURE ACTIVE";
+    lastGesture = gesture;
+    gestureSince = now;
+    return;
   }
 
+  if (!enabled) return;
+
+  if (gesture === "UNKNOWN") {
+    lastGesture = "";
+    return;
+  }
+
+  if (gesture !== lastGesture) {
+    lastGesture = gesture;
+    gestureSince = now;
+    return;
+  }
+
+  if (now - gestureSince < 500) return;
+  if (now - lastAction < 1100) return;
+
+  lastAction = now;
+  gestureAction(gesture);
 }
 
+async function startCamera() {
+  if (stream) return;
 
-/* =====================================
-   STOP CAMERA
-===================================== */
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        width:640,
+        height:480,
+        facingMode:"user"
+      },
+      audio:false
+    });
+
+    cameraEl.srcObject = stream;
+    await cameraEl.play();
+
+    cameraStatus.textContent = "CAMERA ACTIVE";
+    stateEl.textContent = "CAMERA ACTIVE";
+
+    if (!window.Hands) {
+      say("MediaPipe did not load. Check your internet connection and refresh.");
+      return;
+    }
+
+    hands = new Hands({
+      locateFile: file =>
+        `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+    });
+
+    hands.setOptions({
+      maxNumHands:1,
+      modelComplexity:1,
+      minDetectionConfidence:0.65,
+      minTrackingConfidence:0.6
+    });
+
+    hands.onResults(onResults);
+
+    camera = new Camera(cameraEl, {
+      onFrame: async () => {
+        if (hands) await hands.send({image:cameraEl});
+      },
+      width:640,
+      height:480
+    });
+
+    camera.start();
+    say("Camera ready. Show an open palm to activate gesture controls.");
+
+  } catch (error) {
+    console.error(error);
+    stateEl.textContent = "CAMERA ERROR";
+    say("Camera access failed. Allow camera permission and try again.");
+  }
+}
 
 function stopCamera() {
-
-  running = false;
-
-  cancelAnimationFrame(rafId);
-
-  if (cameraStream) {
-
-    cameraStream.getTracks().forEach(
-      track => track.stop()
-    );
-
-    cameraStream = null;
-
+  if (camera) {
+    camera.stop();
+    camera = null;
   }
 
-  video.srcObject = null;
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
 
-  ctx.clearRect(
-    0, 0,
-    canvas.width,
-    canvas.height
-  );
+  hands = null;
+  enabled = false;
 
-  resetGestureState();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  setStatus("CAMERA STOPPED");
+  cameraStatus.textContent = "CAMERA OFF";
+  stateEl.textContent = "STOPPED";
+  gestureEl.textContent = "CAMERA STOPPED";
 
-  setAction("Press START CAMERA to use gesture control.");
-
-  $("gesture").textContent = "CAMERA OFF";
-
-  $("fingerInfo").textContent = "Finger tracking: stopped";
-
+  say("Camera stopped.");
 }
 
+function updateSlide() {
+  const slide = slides[slideIndex];
 
-/* =====================================
-   LIVE DETECTION LOOP
-===================================== */
-
-function detectLoop() {
-
-  if (!running) return;
-
-  try {
-
-    if (
-      video.readyState >= 2 &&
-      video.currentTime !== lastVideoTime
-    ) {
-
-      lastVideoTime = video.currentTime;
-
-      const result = handLandmarker.detectForVideo(
-        video,
-        performance.now()
-      );
-
-      ctx.clearRect(
-        0, 0,
-        canvas.width,
-        canvas.height
-      );
-
-      if (result.landmarks?.length) {
-
-        const hand = result.landmarks[0];
-
-        drawHand(hand);
-
-        const f = analyseHand(hand);
-
-        $("fingerInfo").textContent =
-
-          `Thumb ${f.thumb ? "UP" : "FOLDED"} · ` +
-          `Index ${f.index ? "UP" : "FOLDED"} · ` +
-          `Middle ${f.middle ? "UP" : "FOLDED"} · ` +
-          `Ring ${f.ring ? "UP" : "FOLDED"} · ` +
-          `Little ${f.pinky ? "UP" : "FOLDED"}`;
-
-        const g = isOkSign(hand, f)
-          ? "CONFIRM"
-          : classify(f);
-
-        processGesture(g);
-
-      }
-
-      else {
-
-        $("fingerInfo").textContent = "No hand detected";
-
-        $("gesture").textContent = "WAITING FOR HAND";
-
-        processGesture("NONE");
-
-      }
-
-    }
-
-  }
-
-  catch(err) {
-
-    console.error("Hand tracking error:", err);
-
-    setAction("Hand tracking error. Check the browser console.");
-
-  }
-
-  rafId = requestAnimationFrame(detectLoop);
-
+  document.getElementById("slideTitle").textContent = slide.title;
+  document.getElementById("slideText").textContent = slide.text;
+  document.getElementById("slideNumber").textContent =
+    `SLIDE ${slideIndex + 1} / ${slides.length}`;
 }
 
-
-/* =====================================
-   YOUTUBE MUSIC PLAYER
-===================================== */
-
-function loadYouTubeAPI() {
-
-  if (window.YT?.Player) {
-
-    createYouTubePlayer();
-
-    return;
-
-  }
-
-  if ($("youtube-api")) return;
-
-  const tag = document.createElement("script");
-
-  tag.id = "youtube-api";
-
-  tag.src = "https://www.youtube.com/iframe_api";
-
-  document.head.appendChild(tag);
-
-  window.onYouTubeIframeAPIReady = () => {
-
-    createYouTubePlayer();
-
-  };
-
+function nextSlide() {
+  slideIndex = Math.min(slides.length - 1, slideIndex + 1);
+  updateSlide();
 }
 
-
-function createYouTubePlayer() {
-
-  if (ytPlayer || !window.YT?.Player) return;
-
-  $("player").innerHTML =
-    '<div id="ytFrame"></div>';
-
-  ytPlayer = new YT.Player("ytFrame", {
-
-    width: "100%",
-
-    height: "100%",
-
-    videoId: "jfKfPfyJRdk",
-
-    playerVars: {
-
-      autoplay: 0,
-
-      controls: 1,
-
-      playsinline: 1,
-
-      rel: 0
-
-    },
-
-    events: {
-
-      onReady: () => {
-
-        setAction(
-          "Music is ready. Press START / UNMUTE MUSIC."
-        );
-
-      },
-
-      onError: () => {
-
-        setAction(
-          "YouTube could not play this stream. Check network restrictions."
-        );
-
-      }
-
-    }
-
-  });
-
+function previousSlide() {
+  slideIndex = Math.max(0, slideIndex - 1);
+  updateSlide();
 }
-
-
-function startMusicMode() {
-
-  loadYouTubeAPI();
-
-  setAction(
-    "Loading the preset YouTube music stream."
-  );
-
-}
-
-
-function musicStart() {
-
-  if (!ytPlayer) {
-
-    loadYouTubeAPI();
-
-    setAction(
-      "Loading YouTube player. Try again when it appears."
-    );
-
-    return;
-
-  }
-
-  try {
-
-    ytPlayer.unMute();
-
-    ytPlayer.setVolume(70);
-
-    ytPlayer.playVideo();
-
-    setAction("Music started.");
-
-  }
-
-  catch(e) {
-
-    setAction("Music player is still loading.");
-
-  }
-
-}
-
-
-function musicPlayPause() {
-
-  if (!ytPlayer) {
-
-    musicStart();
-
-    return;
-
-  }
-
-  try {
-
-    if (ytPlayer.getPlayerState() === 1) {
-
-      ytPlayer.pauseVideo();
-
-      setAction("Music paused.");
-
-    }
-
-    else {
-
-      ytPlayer.playVideo();
-
-      setAction("Music playing.");
-
-    }
-
-  }
-
-  catch(e) {
-
-    setAction("Music player is loading.");
-
-  }
-
-}
-
-
-function musicNext() {
-
-  if (ytPlayer) {
-
-    try {
-
-      ytPlayer.nextVideo();
-
-    }
-
-    catch(e) {}
-
-  }
-
-  setAction(
-    "Next track requested. The live stream may not have a track queue."
-  );
-
-}
-
-
-function musicPrevious() {
-
-  if (ytPlayer) {
-
-    try {
-
-      ytPlayer.seekTo(0, true);
-
-      ytPlayer.playVideo();
-
-    }
-
-    catch(e) {}
-
-  }
-
-  setAction("Restarting the current music stream.");
-
-}
-
-
-/* =====================================
-   PRESENTATION SYSTEM
-===================================== */
-
-function showSlide(index) {
-
-  slideIndex =
-    (index + slides.length) % slides.length;
-
-  slides.forEach((slide, i) => {
-
-    slide.classList.toggle(
-      "active",
-      i === slideIndex
-    );
-
-  });
-
-  $("slideCount").textContent =
-    `Slide ${slideIndex + 1} of ${slides.length}`;
-
-}
-
-
-function changeSlide(delta) {
-
-  showSlide(slideIndex + delta);
-
-  setAction(
-    "Presentation: slide " + (slideIndex + 1)
-  );
-
-}
-
 
 function startPresentation() {
-
-  showSlide(0);
-
-  setAction("Presentation started.");
-
+  slideIndex = 0;
+  updateSlide();
+  say("Presentation started.");
 }
 
+document.getElementById("start").addEventListener("click", startCamera);
+document.getElementById("stop").addEventListener("click", stopCamera);
 
-/* =====================================
-   BUTTON EVENTS
-===================================== */
-
-$("startBtn").addEventListener(
-  "click",
-  startCamera
-);
-
-$("stopBtn").addEventListener(
-  "click",
-  stopCamera
-);
-
-document.querySelectorAll("[data-app]").forEach(button => {
-
-  button.addEventListener("click", () => {
-
-    openApp(button.dataset.app);
-
-  });
-
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    lastGesture = "";
+  }
 });
 
+updateSlide();
 
-$("openMusic").addEventListener(
-  "click",
-  () => showMode("MUSIC")
-);
-
-$("openPresentation").addEventListener(
-  "click",
-  () => showMode("PRESENTATION")
-);
-
-$("musicStart").addEventListener(
-  "click",
-  musicStart
-);
-
-$("musicPlayPause").addEventListener(
-  "click",
-  musicPlayPause
-);
-
-$("musicNext").addEventListener(
-  "click",
-  musicNext
-);
-
-$("musicPrevious").addEventListener(
-  "click",
-  musicPrevious
-);
-
-$("musicHome").addEventListener(
-  "click",
-  goHome
-);
-
-$("youtubeHome").addEventListener(
-  "click",
-  goHome
-);
-
-$("prevSlide").addEventListener(
-  "click",
-  () => changeSlide(-1)
-);
-
-$("nextSlide").addEventListener(
-  "click",
-  () => changeSlide(1)
-);
-
-$("startShow").addEventListener(
-  "click",
-  startPresentation
-);
-
-$("presentationHome").addEventListener(
-  "click",
-  goHome
-);
-
-
-/* =====================================
-   INITIAL STATE
-===================================== */
-
-setStatus("READY — PRESS START CAMERA");
-
-setAction(
-  "NEXUS AI 3.0 initialized. Start the camera."
-);
-
-console.log("NEXUS AI 3.0 initialized successfully.");
-
+console.info("NEXUS AI 3.0 loaded.");
 </script>
 
 </body>
