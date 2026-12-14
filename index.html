@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI 3.0</title>
+<title>NEXUS AI V5.4</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -189,7 +189,7 @@ footer {
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 3.0</small>
+    <small>GESTURE CONTROL INTERFACE 5.4</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -217,14 +217,14 @@ footer {
 
   <h2 style="margin-top:22px">GESTURE GUIDE</h2>
   <div class="gestureGuide">
-    Open palm — Activate gesture controls<br>
-    Index finger — Play / pause<br>
-    Two fingers — Next thumbnail<br>
-    Thumb only — Previous thumbnail<br>
-    OK sign — Select thumbnail<br>
-    Thumb + index sideways — Music / volume up<br>
-    Four fingers — Presentation / volume down<br>
-    Fist — Stop YouTube and return home
+    Open palm — Activate controls<br>
+    Index finger — Play / pause or select<br>
+    Two fingers — Move right / next track<br>
+    Thumb only — Move left / previous track<br>
+    OK sign — Select item<br>
+    Thumb + index sideways — Scroll down / volume up<br>
+    Four fingers — Scroll up / volume down<br>
+    Fist — Close target and return home
   </div>
 </section>
 
@@ -233,38 +233,60 @@ footer {
 
   <div id="homePanel" class="modePanel active">
     <div class="grid">
+
       <div class="app" onclick="openMode('YOUTUBE')">
         <strong>YOUTUBE</strong>
         <span>Browse and control videos</span>
       </div>
+
       <div class="app" onclick="openMode('MUSIC')">
         <strong>MUSIC MODE</strong>
-        <span>Gesture-controlled YouTube music</span>
+        <span>Play your selected music playlist</span>
       </div>
+
       <div class="app" onclick="openMode('PRESENTATION')">
         <strong>PRESENTATION</strong>
         <span>Control presentation slides</span>
       </div>
-      <div class="app" onclick="openWebsite('https://www.google.com')">
+
+      <div class="app" onclick="openBrowser('OPEN_GOOGLE','GOOGLE')">
         <strong>GOOGLE</strong>
-        <span>Open Google</span>
+        <span>Navigate search results</span>
       </div>
-      <div class="app" onclick="openWebsite('https://www.canva.com')">
+
+      <div class="app" onclick="openBrowser('OPEN_CANVA','CANVA')">
         <strong>CANVA</strong>
-        <span>Open Canva</span>
+        <span>Navigate designs and templates</span>
       </div>
+
+      <div class="app" onclick="openBrowser('OPEN_EARTH','EARTH')">
+        <strong>GOOGLE EARTH</strong>
+        <span>Open Google Earth</span>
+      </div>
+
     </div>
   </div>
 
   <div id="youtubePanel" class="modePanel">
     <h2>YOUTUBE GESTURE MODE</h2>
-    <p class="gestureGuide">Use your hand to navigate thumbnails and control playback.</p>
-    <button onclick="sendYouTubeGestureCommand('OPEN_YOUTUBE')">OPEN YOUTUBE SPLIT SCREEN</button>
+    <p class="gestureGuide">
+      Index — Play / pause<br>
+      Two fingers — Move right<br>
+      Thumb — Move left<br>
+      OK sign — Select video<br>
+      Music gesture — Volume up<br>
+      Four fingers — Volume down
+    </p>
+
+    <button onclick="sendYouTubeGestureCommand('OPEN_YOUTUBE')">OPEN YOUTUBE</button>
     <button onclick="sendYouTubeGestureCommand('LIST')">REFRESH VIDEO LIST</button>
     <button onclick="sendYouTubeGestureCommand('TOGGLE_PLAY')">PLAY / PAUSE</button>
+    <button onclick="sendYouTubeGestureCommand('SEEK_BACK')">BACK 5 SECONDS</button>
+    <button onclick="sendYouTubeGestureCommand('SEEK_FORWARD')">FORWARD 5 SECONDS</button>
     <button onclick="sendYouTubeGestureCommand('VOLUME_UP')">VOLUME UP</button>
     <button onclick="sendYouTubeGestureCommand('VOLUME_DOWN')">VOLUME DOWN</button>
-    <button onclick="sendYouTubeGestureCommand('STOP_YOUTUBE')" class="danger">CLOSE YOUTUBE</button>
+    <button onclick="sendYouTubeGestureCommand('CLOSE_TARGET')" class="danger">CLOSE YOUTUBE</button>
+
     <div id="videoList" class="videoList">Open YouTube to find videos.</div>
     <button onclick="goHome()">NEXUS HOME</button>
   </div>
@@ -272,26 +294,54 @@ footer {
   <div id="musicPanel" class="modePanel">
     <h2>MUSIC MODE</h2>
     <p class="gestureGuide">
-      Music is played through the YouTube window.<br>
-      Index finger — Play / pause<br>
-      Two fingers — Next video thumbnail<br>
-      Thumb only — Previous thumbnail<br>
-      Thumb + index sideways — Volume up
+      Your selected playlist opens directly.<br>
+      Index — Play / pause<br>
+      Two fingers — Next track<br>
+      Thumb only — Previous track<br>
+      Music gesture — Volume up<br>
+      Four fingers — Volume down
     </p>
-    <button onclick="sendYouTubeGestureCommand('OPEN_YOUTUBE')">OPEN YOUTUBE MUSIC</button>
+
+    <button onclick="openMusicPlaylist()">OPEN MUSIC PLAYLIST</button>
     <button onclick="sendYouTubeGestureCommand('TOGGLE_PLAY')">PLAY / PAUSE</button>
+    <button onclick="sendYouTubeGestureCommand('NEXT')">NEXT TRACK</button>
+    <button onclick="sendYouTubeGestureCommand('PREVIOUS')">PREVIOUS TRACK</button>
     <button onclick="sendYouTubeGestureCommand('VOLUME_UP')">VOLUME UP</button>
     <button onclick="sendYouTubeGestureCommand('VOLUME_DOWN')">VOLUME DOWN</button>
+    <button onclick="sendYouTubeGestureCommand('CLOSE_TARGET')" class="danger">CLOSE MUSIC</button>
+    <button onclick="goHome()">NEXUS HOME</button>
+  </div>
+
+  <div id="browserPanel" class="modePanel">
+    <h2 id="browserTitle">BROWSER MODE</h2>
+    <p class="gestureGuide">
+      Two fingers — Move right<br>
+      Thumb only — Move left<br>
+      Index — Select current item<br>
+      OK sign — Select current item<br>
+      Music gesture — Scroll down<br>
+      Four fingers — Scroll up<br>
+      Fist — Close target and return home
+    </p>
+
+    <button onclick="sendYouTubeGestureCommand('MOVE_LEFT')">MOVE LEFT</button>
+    <button onclick="sendYouTubeGestureCommand('MOVE_RIGHT')">MOVE RIGHT</button>
+    <button onclick="sendYouTubeGestureCommand('SCROLL_UP')">SCROLL UP</button>
+    <button onclick="sendYouTubeGestureCommand('SCROLL_DOWN')">SCROLL DOWN</button>
+    <button onclick="sendYouTubeGestureCommand('SELECT')">SELECT</button>
+    <button onclick="sendYouTubeGestureCommand('CLOSE_TARGET')" class="danger">CLOSE WEBSITE</button>
     <button onclick="goHome()">NEXUS HOME</button>
   </div>
 
   <div id="presentationPanel" class="modePanel">
     <h2>PRESENTATION MODE</h2>
+
     <div class="slide">
       <h1 id="slideTitle">NEXUS AI</h1>
       <p id="slideText">Welcome to the NEXUS AI presentation.</p>
       <small id="slideNumber">SLIDE 1 / 5</small>
     </div>
+
     <button onclick="previousSlide()">PREVIOUS SLIDE</button>
     <button onclick="nextSlide()">NEXT SLIDE</button>
     <button onclick="startPresentation()">START PRESENTATION</button>
@@ -302,7 +352,7 @@ footer {
 </div>
 </main>
 
-<footer>NEXUS AI 3.0 | HAND GESTURE INTERFACE</footer>
+<footer>NEXUS AI V5.4 | HAND GESTURE INTERFACE</footer>
 
 <script>
 "use strict";
@@ -316,6 +366,9 @@ const gestureEl = document.getElementById("gesture");
 const cameraStatus = document.getElementById("cameraStatus");
 const messageEl = document.getElementById("message");
 
+const MUSIC_PLAYLIST =
+  "https://youtube.com/playlist?list=PLVo2spxeidmNuClFRFMQzG0TYoacAazKr&si=mKrm9AtbHx73j6Ov";
+
 let stream = null;
 let hands = null;
 let camera = null;
@@ -328,7 +381,7 @@ let lastAction = 0;
 let selectedIndex = 0;
 let videoItems = [];
 
-let slides = [
+const slides = [
   {
     title:"NEXUS AI",
     text:"An intelligent hand gesture control interface."
@@ -368,7 +421,8 @@ function showMode(mode) {
     mode === "HOME" ? "homePanel" :
     mode === "YOUTUBE" ? "youtubePanel" :
     mode === "MUSIC" ? "musicPanel" :
-    "presentationPanel"
+    mode === "PRESENTATION" ? "presentationPanel" :
+    "browserPanel"
   );
 
   if (panel) panel.classList.add("active");
@@ -377,8 +431,8 @@ function showMode(mode) {
 }
 
 function goHome() {
-  if (currentMode === "YOUTUBE" || currentMode === "MUSIC") {
-    sendYouTubeGestureCommand("STOP_YOUTUBE");
+  if (currentMode !== "HOME" && currentMode !== "PRESENTATION") {
+    sendYouTubeGestureCommand("CLOSE_TARGET");
   }
 
   showMode("HOME");
@@ -388,8 +442,12 @@ function goHome() {
 function openMode(mode) {
   showMode(mode);
 
-  if (mode === "YOUTUBE" || mode === "MUSIC") {
+  if (mode === "YOUTUBE") {
     sendYouTubeGestureCommand("OPEN_YOUTUBE");
+  }
+
+  if (mode === "MUSIC") {
+    openMusicPlaylist();
   }
 
   if (mode === "PRESENTATION") {
@@ -397,9 +455,19 @@ function openMode(mode) {
   }
 }
 
-function openWebsite(url) {
-  window.open(url, "_blank", "noopener");
-  say("Opening website.");
+function openMusicPlaylist() {
+  showMode("MUSIC");
+  sendYouTubeGestureCommand("OPEN_YOUTUBE", MUSIC_PLAYLIST);
+  say("Opening your selected music playlist.");
+}
+
+function openBrowser(command, mode) {
+  showMode("BROWSER");
+  document.getElementById("browserTitle").textContent =
+    mode + " GESTURE MODE";
+
+  sendYouTubeGestureCommand(command);
+  say("Opening " + mode + ".");
 }
 
 function sendYouTubeGestureCommand(command, value) {
@@ -442,17 +510,15 @@ function renderVideos(items) {
   box.innerHTML = "";
 
   if (!videoItems.length) {
-    box.textContent = "No video thumbnails found. Open YouTube home or search results.";
+    box.textContent = "No video thumbnails found.";
     return;
   }
 
-  selectedIndex = Math.min(
-    selectedIndex,
-    videoItems.length - 1
-  );
+  selectedIndex = Math.min(selectedIndex, videoItems.length - 1);
 
   videoItems.forEach((item, index) => {
     const div = document.createElement("div");
+
     div.className = "videoItem" +
       (index === selectedIndex ? " selected" : "");
 
@@ -505,8 +571,10 @@ function classify(lm) {
     return "MUSIC";
   }
 
-  if (count === 0 && thumbExtended &&
-      lm[4].y < lm[3].y) {
+  if (
+    count === 0 && thumbExtended &&
+    lm[4].y < lm[3].y
+  ) {
     return "THUMB";
   }
 
@@ -524,8 +592,9 @@ function gestureAction(g) {
     if (g === "TWO") openMode("YOUTUBE");
     else if (g === "MUSIC") openMode("MUSIC");
     else if (g === "PRESENTATION") openMode("PRESENTATION");
-    else if (g === "INDEX") openWebsite("https://www.google.com");
-    else if (g === "THUMB") openWebsite("https://www.canva.com");
+    else if (g === "INDEX") openBrowser("OPEN_GOOGLE", "GOOGLE");
+    else if (g === "THUMB") openBrowser("OPEN_CANVA", "CANVA");
+    else if (g === "CONFIRM") openBrowser("OPEN_EARTH", "EARTH");
     return;
   }
 
@@ -549,7 +618,7 @@ function gestureAction(g) {
       sendYouTubeGestureCommand("VOLUME_DOWN");
     }
     else if (g === "FIST") {
-      sendYouTubeGestureCommand("STOP_YOUTUBE");
+      sendYouTubeGestureCommand("CLOSE_TARGET");
       showMode("HOME");
     }
     return;
@@ -572,7 +641,30 @@ function gestureAction(g) {
       sendYouTubeGestureCommand("VOLUME_DOWN");
     }
     else if (g === "FIST") {
-      sendYouTubeGestureCommand("STOP_YOUTUBE");
+      sendYouTubeGestureCommand("CLOSE_TARGET");
+      showMode("HOME");
+    }
+    return;
+  }
+
+  if (currentMode === "BROWSER") {
+    if (g === "INDEX" || g === "CONFIRM") {
+      sendYouTubeGestureCommand("SELECT");
+    }
+    else if (g === "TWO") {
+      sendYouTubeGestureCommand("MOVE_RIGHT");
+    }
+    else if (g === "THUMB") {
+      sendYouTubeGestureCommand("MOVE_LEFT");
+    }
+    else if (g === "MUSIC") {
+      sendYouTubeGestureCommand("SCROLL_DOWN");
+    }
+    else if (g === "PRESENTATION") {
+      sendYouTubeGestureCommand("SCROLL_UP");
+    }
+    else if (g === "FIST") {
+      sendYouTubeGestureCommand("CLOSE_TARGET");
       showMode("HOME");
     }
     return;
@@ -652,7 +744,7 @@ async function startCamera() {
 
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: {
+      video:{
         width:640,
         height:480,
         facingMode:"user"
@@ -667,12 +759,12 @@ async function startCamera() {
     stateEl.textContent = "CAMERA ACTIVE";
 
     if (!window.Hands) {
-      say("MediaPipe did not load. Check your internet connection and refresh.");
+      say("MediaPipe did not load. Check your internet connection.");
       return;
     }
 
     hands = new Hands({
-      locateFile: file =>
+      locateFile:file =>
         `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
     });
 
@@ -686,7 +778,7 @@ async function startCamera() {
     hands.onResults(onResults);
 
     camera = new Camera(cameraEl, {
-      onFrame: async () => {
+      onFrame:async () => {
         if (hands) await hands.send({image:cameraEl});
       },
       width:640,
@@ -696,7 +788,7 @@ async function startCamera() {
     camera.start();
     say("Camera ready. Show an open palm to activate gesture controls.");
 
-  } catch (error) {
+  } catch(error) {
     console.error(error);
     stateEl.textContent = "CAMERA ERROR";
     say("Camera access failed. Allow camera permission and try again.");
@@ -755,14 +847,12 @@ document.getElementById("start").addEventListener("click", startCamera);
 document.getElementById("stop").addEventListener("click", stopCamera);
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    lastGesture = "";
-  }
+  if (document.hidden) lastGesture = "";
 });
 
 updateSlide();
 
-console.info("NEXUS AI 3.0 loaded.");
+console.info("NEXUS AI V5.4 loaded.");
 </script>
 
 </body>
