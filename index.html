@@ -368,8 +368,9 @@ const gestureEl = document.getElementById("gesture");
 const cameraStatus = document.getElementById("cameraStatus");
 const messageEl = document.getElementById("message");
 
+/* MUSIC PLAYLIST: START FROM TRACK 1 */
 const MUSIC_PLAYLIST =
-  "https://youtube.com/playlist?list=PLVo2spxeidmNuClFRFMQzG0TYoacAazKr&si=mKrm9AtbHx73j6Ov";
+  "https://www.youtube.com/playlist?list=PLVo2spxeidmNuClFRFMQzG0TYoacAazKr&index=1&autoplay=1";
 
 let stream = null;
 let hands = null;
@@ -485,8 +486,11 @@ function openMode(mode) {
 
 function openMusicPlaylist() {
   showMode("MUSIC");
+
+  // The playlist URL requests its first item (index 1) and autoplay.
   sendYouTubeGestureCommand("OPEN_YOUTUBE", MUSIC_PLAYLIST);
-  say("Opening your selected music playlist.");
+
+  say("Opening your music playlist from Track 1.");
 }
 
 function openBrowser(command, mode) {
