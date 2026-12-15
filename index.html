@@ -678,7 +678,7 @@ function sendPoseAction(gesture) {
   }
 
   if (currentMode === "YOUTUBE" || currentMode === "BROWSER") {
-    if (index === "INDEX") sendYouTubeGestureCommand("MOVE_UP");
+    if (gesture === "INDEX") sendYouTubeGestureCommand("MOVE_UP");
     else if (gesture === "TWO") sendYouTubeGestureCommand("MOVE_DOWN");
     else if (gesture === "THREE") sendYouTubeGestureCommand("MOVE_LEFT");
     else if (gesture === "FOUR") sendYouTubeGestureCommand("MOVE_RIGHT");
