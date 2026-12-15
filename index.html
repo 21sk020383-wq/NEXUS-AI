@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V5.6</title>
+<title>NEXUS AI V5.7</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -43,11 +43,7 @@ header {
   letter-spacing:4px;
 }
 header small {color:var(--muted)}
-main {
-  max-width:1400px;
-  margin:auto;
-  padding:22px;
-}
+main {max-width:1400px;margin:auto;padding:22px}
 .layout {
   display:grid;
   grid-template-columns:minmax(300px,1fr) minmax(300px,1fr);
@@ -59,6 +55,7 @@ main {
   border-radius:16px;
   padding:18px;
   box-shadow:0 0 22px #001c35;
+  min-width:0;
 }
 h2 {
   color:var(--cyan);
@@ -169,7 +166,8 @@ button:disabled {opacity:.5;cursor:not-allowed}
   line-height:1.8;
 }
 .slide {
-  min-height:260px;
+  width:100%;
+  height:260px;
   display:flex;
   flex-direction:column;
   justify-content:center;
@@ -179,9 +177,23 @@ button:disabled {opacity:.5;cursor:not-allowed}
   border:1px solid var(--cyan);
   border-radius:14px;
   padding:25px;
+  overflow:hidden;
 }
 .slide h1 {color:var(--cyan);font-size:32px}
 .slide p {font-size:18px;line-height:1.5}
+#externalPresentation {
+  display:none;
+  width:100%;
+  height:100%;
+  border:0;
+  border-radius:10px;
+  background:#071525;
+}
+#defaultPresentation {
+  display:flex;
+  width:100%;
+  height:100%;
+}
 footer {
   text-align:center;
   color:var(--muted);
@@ -198,7 +210,7 @@ footer {
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 5.6</small>
+    <small>GESTURE CONTROL INTERFACE 5.7</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -212,10 +224,12 @@ footer {
     <video id="camera" autoplay playsinline muted></video>
     <canvas id="overlay"></canvas>
   </div>
+
   <div class="status">
     <span id="cameraStatus">CAMERA OFF</span>
     <span id="gesture">NO HAND DETECTED</span>
   </div>
+
   <button class="primary" id="start">START CAMERA</button>
   <button class="danger" id="stop">STOP CAMERA</button>
   <div id="message">Start the camera and show an open palm to activate controls.</div>
@@ -229,7 +243,7 @@ footer {
     Four fingers (thumb folded) — Selection right<br>
     OK sign — Select item / start presentation<br>
     Pinch closer or spread — Earth zoom in / out<br>
-    Music pose — Volume up (YouTube / Music)<br>
+    Music pose — Volume up<br>
     Thumb only — Previous music track<br>
     Four fingers in Music mode — Volume down<br>
     Fist — Close target / return home
@@ -242,28 +256,22 @@ footer {
   <div id="homePanel" class="modePanel active">
     <div class="grid">
       <div class="app" onclick="openMode('YOUTUBE')">
-        <strong>YOUTUBE</strong>
-        <span>Browse and control videos</span>
+        <strong>YOUTUBE</strong><span>Browse and control videos</span>
       </div>
       <div class="app" onclick="openMode('MUSIC')">
-        <strong>MUSIC MODE</strong>
-        <span>Play your selected music playlist</span>
+        <strong>MUSIC MODE</strong><span>Play your selected music playlist</span>
       </div>
       <div class="app" onclick="openMode('PRESENTATION')">
-        <strong>PRESENTATION</strong>
-        <span>Control presentation slides</span>
+        <strong>PRESENTATION</strong><span>Control presentation slides</span>
       </div>
       <div class="app" onclick="openBrowser('OPEN_GOOGLE','GOOGLE')">
-        <strong>GOOGLE</strong>
-        <span>Navigate search results</span>
+        <strong>GOOGLE</strong><span>Navigate search results</span>
       </div>
       <div class="app" onclick="openBrowser('OPEN_CANVA','CANVA')">
-        <strong>CANVA</strong>
-        <span>Navigate designs and templates</span>
+        <strong>CANVA</strong><span>Navigate designs and templates</span>
       </div>
       <div class="app" onclick="openBrowser('OPEN_EARTH','EARTH')">
-        <strong>GOOGLE EARTH</strong>
-        <span>Explore the 3D globe</span>
+        <strong>GOOGLE EARTH</strong><span>Explore the 3D globe</span>
       </div>
     </div>
   </div>
@@ -271,12 +279,9 @@ footer {
   <div id="youtubePanel" class="modePanel">
     <h2>YOUTUBE GESTURE MODE</h2>
     <p class="gestureGuide">
-      Index — Selection up<br>
-      Two fingers — Selection down<br>
-      Three fingers — Selection left<br>
-      Four fingers (thumb folded) — Selection right<br>
-      OK sign — Select video<br>
-      Use the buttons below for playback and volume.
+      Index — Up | Two fingers — Down<br>
+      Three fingers — Left | Four fingers — Right<br>
+      OK sign — Select video
     </p>
     <button onclick="sendYouTubeGestureCommand('OPEN_YOUTUBE')">OPEN YOUTUBE</button>
     <button onclick="sendYouTubeGestureCommand('LIST')">REFRESH VIDEO LIST</button>
@@ -296,8 +301,7 @@ footer {
       Two fingers — Next track<br>
       Thumb only — Previous track<br>
       Music pose — Volume up<br>
-      Four fingers (thumb folded) — Volume down<br>
-      Use the buttons below for play / pause.
+      Four fingers — Volume down
     </p>
     <button onclick="openMusicPlaylist()">OPEN MUSIC PLAYLIST</button>
     <button onclick="sendYouTubeGestureCommand('TOGGLE_PLAY')">PLAY / PAUSE</button>
@@ -312,11 +316,9 @@ footer {
   <div id="browserPanel" class="modePanel">
     <h2 id="browserTitle">BROWSER MODE</h2>
     <p class="gestureGuide" id="browserGuide">
-      Index — Selection up<br>
-      Two fingers — Selection down<br>
-      Three fingers — Selection left<br>
-      Four fingers (thumb folded) — Selection right<br>
-      OK sign — Select current item
+      Index — Up | Two fingers — Down<br>
+      Three fingers — Left | Four fingers — Right<br>
+      OK sign — Select item
     </p>
     <button onclick="sendYouTubeGestureCommand('MOVE_LEFT')">MOVE LEFT</button>
     <button onclick="sendYouTubeGestureCommand('MOVE_RIGHT')">MOVE RIGHT</button>
@@ -333,28 +335,45 @@ footer {
 
   <div id="presentationPanel" class="modePanel">
     <h2>PRESENTATION MODE</h2>
-    <div class="gestureGuide">Paste a supported online presentation link below. It will open in a separate tab.</div>
-    <input id="presentationUrl" class="presentationInput" type="url" placeholder="Paste Google Slides, Canva, or PowerPoint link here" autocomplete="url">
-    <button class="primary" onclick="openPresentationLink()">OPEN PRESENTATION LINK</button>
-    <button onclick="controlExternalPresentation('PRESENTATION_PREVIOUS')">PREVIOUS EXTERNAL SLIDE</button>
-    <button onclick="controlExternalPresentation('PRESENTATION_NEXT')">NEXT EXTERNAL SLIDE</button>
-    <div class="gestureGuide" id="externalPresentationStatus">No external presentation opened.</div>
-    <div class="slide">
-      <h1 id="slideTitle">NEXUS AI</h1>
-      <p id="slideText">Welcome to the NEXUS AI presentation.</p>
-      <small id="slideNumber">SLIDE 1 / 5</small>
+    <div class="gestureGuide">
+      The default presentation stays here. A supported link replaces it in this same display.
     </div>
+
+    <input id="presentationUrl" class="presentationInput"
+      type="url"
+      placeholder="Paste Google Slides, Canva, or PowerPoint link"
+      autocomplete="url">
+
+    <button class="primary" onclick="openPresentationLink()">OPEN PRESENTATION LINK</button>
+    <button onclick="restoreDefaultPresentation()">RESTORE DEFAULT PRESENTATION</button>
+    <div class="gestureGuide" id="externalPresentationStatus">
+      Showing the default NEXUS AI presentation.
+    </div>
+
+    <div class="slide" id="presentationDisplay">
+      <div id="defaultPresentation">
+        <div>
+          <h1 id="slideTitle">NEXUS AI</h1>
+          <p id="slideText">Welcome to the NEXUS AI presentation.</p>
+          <small id="slideNumber">SLIDE 1 / 5</small>
+        </div>
+      </div>
+      <iframe id="externalPresentation"
+        title="External presentation"
+        allow="fullscreen; autoplay; clipboard-read; clipboard-write"
+        allowfullscreen></iframe>
+    </div>
+
     <button onclick="previousSlide()">PREVIOUS SLIDE</button>
     <button onclick="nextSlide()">NEXT SLIDE</button>
     <button onclick="startPresentation()">START PRESENTATION</button>
     <button onclick="goHome()">NEXUS HOME</button>
   </div>
 </section>
-
 </div>
 </main>
 
-<footer>NEXUS AI V5.6 | HAND GESTURE INTERFACE</footer>
+<footer>NEXUS AI V5.7 | HAND GESTURE INTERFACE</footer>
 
 <script>
 "use strict";
@@ -368,7 +387,6 @@ const gestureEl = document.getElementById("gesture");
 const cameraStatus = document.getElementById("cameraStatus");
 const messageEl = document.getElementById("message");
 
-/* MUSIC PLAYLIST: START FROM TRACK 1 */
 const MUSIC_PLAYLIST =
   "https://www.youtube.com/playlist?list=PLVo2spxeidmNuClFRFMQzG0TYoacAazKr&index=1&autoplay=1";
 
@@ -384,9 +402,6 @@ let lastPose = "";
 let poseSince = 0;
 let poseFired = false;
 let lastAction = 0;
-
-let movementAnchor = null;
-let movementCooldown = 0;
 let previousPinchDistance = null;
 let zoomCooldown = 0;
 
@@ -394,38 +409,24 @@ let selectedIndex = 0;
 let videoItems = [];
 
 const slides = [
-  {
-    title:"NEXUS AI",
-    text:"An intelligent hand gesture control interface."
-  },
-  {
-    title:"GESTURE RECOGNITION",
-    text:"NEXUS uses a camera to recognise hand movements."
-  },
-  {
-    title:"YOUTUBE CONTROL",
-    text:"Navigate video thumbnails and control playback."
-  },
-  {
-    title:"MUSIC MODE",
-    text:"Control music playback using hand gestures."
-  },
-  {
-    title:"THANK YOU",
-    text:"Welcome to the future of gesture-based computing."
-  }
+  {title:"NEXUS AI",text:"An intelligent hand gesture control interface."},
+  {title:"GESTURE RECOGNITION",text:"NEXUS uses a camera to recognise hand movements."},
+  {title:"YOUTUBE CONTROL",text:"Navigate video thumbnails and control playback."},
+  {title:"MUSIC MODE",text:"Control music playback using hand gestures."},
+  {title:"THANK YOU",text:"Welcome to the future of gesture-based computing."}
 ];
 
 let slideIndex = 0;
 let externalPresentationOpen = false;
-let externalPresentationWindow = null;
+
+const externalFrame = document.getElementById("externalPresentation");
+const defaultPresentation = document.getElementById("defaultPresentation");
 
 function say(message) {
   messageEl.textContent = message;
 }
 
 function resetTracking() {
-  movementAnchor = null;
   previousPinchDistance = null;
   lastPose = "";
   poseFired = false;
@@ -439,14 +440,15 @@ function showMode(mode) {
     panel.classList.remove("active");
   });
 
-  const panel = document.getElementById(
-    mode === "HOME" ? "homePanel" :
-    mode === "YOUTUBE" ? "youtubePanel" :
-    mode === "MUSIC" ? "musicPanel" :
-    mode === "PRESENTATION" ? "presentationPanel" :
-    "browserPanel"
-  );
+  const ids = {
+    HOME:"homePanel",
+    YOUTUBE:"youtubePanel",
+    MUSIC:"musicPanel",
+    PRESENTATION:"presentationPanel",
+    BROWSER:"browserPanel"
+  };
 
+  const panel = document.getElementById(ids[mode] || "homePanel");
   if (panel) panel.classList.add("active");
 
   stateEl.textContent = mode + " MODE";
@@ -454,11 +456,7 @@ function showMode(mode) {
 }
 
 function goHome() {
-  if (
-    currentMode === "YOUTUBE" ||
-    currentMode === "MUSIC" ||
-    currentMode === "BROWSER"
-  ) {
+  if (["YOUTUBE","MUSIC","BROWSER"].includes(currentMode)) {
     sendYouTubeGestureCommand("CLOSE_TARGET");
   }
 
@@ -481,16 +479,14 @@ function openMode(mode) {
 
   if (mode === "PRESENTATION") {
     updateSlide();
+    say("Default NEXUS AI presentation is ready.");
   }
 }
 
 function openMusicPlaylist() {
   showMode("MUSIC");
-
-  // The playlist URL requests its first item (index 1) and autoplay.
   sendYouTubeGestureCommand("OPEN_YOUTUBE", MUSIC_PLAYLIST);
-
-  say("Opening your music playlist from Track 1.");
+  say("Opening your playlist. NEXUS will try to select Play all and start Track 1.");
 }
 
 function openBrowser(command, mode) {
@@ -514,8 +510,32 @@ function openBrowser(command, mode) {
   say("Opening " + mode + ".");
 }
 
+/* Convert common share links into embed links where possible. */
+function makePresentationEmbedUrl(raw) {
+  const url = new URL(raw);
+  const host = url.hostname.toLowerCase();
+
+  if (host.includes("docs.google.com")) {
+    const match = url.pathname.match(/\/presentation\/d\/([^/]+)/);
+    if (match) {
+      return "https://docs.google.com/presentation/d/" +
+        match[1] + "/embed?start=false&loop=false&delayms=3000";
+    }
+  }
+
+  if (host.includes("canva.com")) {
+    let path = url.pathname.replace(/\/edit\/?$/, "/view");
+    if (!path.endsWith("/view")) path = path.replace(/\/?$/, "/view");
+    return "https://www.canva.com" + path + "?embed";
+  }
+
+  /* Office embed links are best supplied using Microsoft's Embed option. */
+  return url.href;
+}
+
 function openPresentationLink() {
   const raw = (document.getElementById("presentationUrl").value || "").trim();
+
   if (!raw) {
     say("Paste a presentation link first.");
     return;
@@ -525,7 +545,7 @@ function openPresentationLink() {
   try {
     url = new URL(raw);
   } catch {
-    say("Paste a complete valid web link.");
+    say("Paste a complete valid web link beginning with https://");
     return;
   }
 
@@ -534,28 +554,50 @@ function openPresentationLink() {
     return;
   }
 
-  externalPresentationWindow = window.open(url.href, "_blank");
+  const embedUrl = makePresentationEmbedUrl(url.href);
 
-  if (!externalPresentationWindow) {
-    say("The browser blocked the new tab. Allow pop-ups for NEXUS and try again.");
-    return;
-  }
-
+  externalFrame.src = embedUrl;
+  externalFrame.style.display = "block";
+  defaultPresentation.style.display = "none";
   externalPresentationOpen = true;
 
   document.getElementById("externalPresentationStatus").textContent =
-    "Presentation opened in a separate tab. Gesture slide control needs the matching extension update.";
+    "External presentation loaded in the default presentation display area.";
 
-  say("Presentation opened. The extension files must also be updated for external slide gestures.");
+  say("Replacing the default presentation with your pasted link.");
+}
+
+function restoreDefaultPresentation() {
+  externalFrame.src = "about:blank";
+  externalFrame.style.display = "none";
+  defaultPresentation.style.display = "flex";
+  externalPresentationOpen = false;
+
+  document.getElementById("externalPresentationStatus").textContent =
+    "Showing the default NEXUS AI presentation.";
+
+  updateSlide();
+  say("Default NEXUS AI presentation restored.");
 }
 
 function controlExternalPresentation(command) {
   if (!externalPresentationOpen) {
-    say("Open a presentation link first.");
+    say("The default presentation is currently displayed.");
     return;
   }
 
+  /* The extension must have permission to run in the embedded presentation frame. */
   sendYouTubeGestureCommand(command);
+  try {
+    externalFrame.focus();
+    externalFrame.contentWindow.postMessage({
+      source:"NEXUS_AI",
+      type:"NEXUS_PRESENTATION_COMMAND",
+      command
+    }, "*");
+  } catch (error) {
+    console.warn("Presentation frame message could not be sent.", error);
+  }
 }
 
 function sendYouTubeGestureCommand(command, value) {
@@ -565,8 +607,6 @@ function sendYouTubeGestureCommand(command, value) {
     command,
     value
   }, window.location.origin);
-
-  say("Sending command: " + command);
 }
 
 window.addEventListener("message", event => {
@@ -575,23 +615,17 @@ window.addEventListener("message", event => {
 
   const data = event.data;
 
-  if (
-    !data ||
-    data.source !== "NEXUS_EXTENSION" ||
-    data.type !== "NEXUS_COMMAND_RESULT"
-  ) return;
+  if (!data || data.source !== "NEXUS_EXTENSION" ||
+      data.type !== "NEXUS_COMMAND_RESULT") return;
 
   const response = data.response || {};
-
   if (response.message) say(response.message);
   if (response.error) say(response.error);
-
   if (response.videos) renderVideos(response.videos);
 });
 
 function renderVideos(items) {
   videoItems = items || [];
-
   const box = document.getElementById("videoList");
   box.innerHTML = "";
 
@@ -604,14 +638,10 @@ function renderVideos(items) {
 
   videoItems.forEach((item, index) => {
     const div = document.createElement("div");
-
-    div.className = "videoItem" +
-      (index === selectedIndex ? " selected" : "");
-
+    div.className = "videoItem" + (index === selectedIndex ? " selected" : "");
     div.textContent =
       (index === selectedIndex ? "▶ " : "") +
       (index + 1) + ". " + item.title;
-
     box.appendChild(div);
   });
 }
@@ -625,46 +655,25 @@ function distance(a, b) {
 }
 
 function classify(lm) {
-  const index = fingerUp(lm, 8, 6);
-  const middle = fingerUp(lm, 12, 10);
-  const ring = fingerUp(lm, 16, 14);
-  const pinky = fingerUp(lm, 20, 18);
+  const index = fingerUp(lm,8,6);
+  const middle = fingerUp(lm,12,10);
+  const ring = fingerUp(lm,16,14);
+  const pinky = fingerUp(lm,20,18);
+  const thumbExtended = Math.abs(lm[4].x - lm[2].x) > 0.08;
+  const count = [index,middle,ring,pinky].filter(Boolean).length;
+  const pinchDistance = distance(lm[4],lm[8]);
 
-  const thumbExtended =
-    Math.abs(lm[4].x - lm[2].x) > 0.08;
-
-  const count = [index, middle, ring, pinky]
-    .filter(Boolean).length;
-
-  const pinchDistance = distance(lm[4], lm[8]);
-
-  if (
-    pinchDistance < 0.055 &&
-    middle && ring && pinky
-  ) return "CONFIRM";
-
+  if (pinchDistance < 0.055 && middle && ring && pinky) return "CONFIRM";
   if (count === 4 && thumbExtended) return "OPEN_PALM";
-
   if (count === 0 && !thumbExtended) return "FIST";
 
-  if (
-    index && !middle && !ring && !pinky &&
-    thumbExtended &&
-    Math.abs(lm[8].y - lm[5].y) < 0.12
-  ) return "MUSIC";
+  if (count === 1 && index && thumbExtended &&
+      Math.abs(lm[8].y - lm[5].y) < 0.12) return "MUSIC";
 
-  if (
-    count === 0 &&
-    thumbExtended &&
-    lm[4].y < lm[3].y
-  ) return "THUMB";
-
+  if (count === 0 && thumbExtended && lm[4].y < lm[3].y) return "THUMB";
   if (count === 1 && index) return "INDEX";
-
   if (count === 2 && index && middle) return "TWO";
-
   if (count === 3 && index && middle && ring && !pinky) return "THREE";
-
   if (count === 4 && !thumbExtended) return "FOUR";
 
   return "UNKNOWN";
@@ -675,9 +684,9 @@ function sendPoseAction(gesture) {
     if (gesture === "TWO") openMode("YOUTUBE");
     else if (gesture === "MUSIC") openMode("MUSIC");
     else if (gesture === "FOUR") openMode("PRESENTATION");
-    else if (gesture === "INDEX") openBrowser("OPEN_GOOGLE", "GOOGLE");
-    else if (gesture === "THUMB") openBrowser("OPEN_CANVA", "CANVA");
-    else if (gesture === "CONFIRM") openBrowser("OPEN_EARTH", "EARTH");
+    else if (gesture === "INDEX") openBrowser("OPEN_GOOGLE","GOOGLE");
+    else if (gesture === "THUMB") openBrowser("OPEN_CANVA","CANVA");
+    else if (gesture === "CONFIRM") openBrowser("OPEN_EARTH","EARTH");
     return;
   }
 
@@ -710,29 +719,19 @@ function sendPoseAction(gesture) {
 
   if (currentMode === "PRESENTATION") {
     if (gesture === "INDEX") {
-      if (externalPresentationOpen) {
-        controlExternalPresentation("PRESENTATION_NEXT");
-      } else {
-        nextSlide();
-      }
+      if (externalPresentationOpen) controlExternalPresentation("PRESENTATION_NEXT");
+      else nextSlide();
     } else if (gesture === "TWO") {
-      if (externalPresentationOpen) {
-        controlExternalPresentation("PRESENTATION_PREVIOUS");
-      } else {
-        previousSlide();
-      }
+      if (externalPresentationOpen) controlExternalPresentation("PRESENTATION_PREVIOUS");
+      else previousSlide();
     } else if (gesture === "CONFIRM") {
-      if (externalPresentationOpen) {
-        controlExternalPresentation("PRESENTATION_START");
-      } else {
-        startPresentation();
-      }
+      if (externalPresentationOpen) controlExternalPresentation("PRESENTATION_START");
+      else startPresentation();
     } else if (gesture === "FIST") {
       if (externalPresentationOpen) {
         controlExternalPresentation("PRESENTATION_EXIT");
+        restoreDefaultPresentation();
       }
-      externalPresentationOpen = false;
-      externalPresentationWindow = null;
       showMode("HOME");
     }
   }
@@ -744,7 +743,7 @@ function handleEarthZoom(lm, now) {
     return;
   }
 
-  const d = distance(lm[4], lm[8]);
+  const d = distance(lm[4],lm[8]);
 
   if (previousPinchDistance === null) {
     previousPinchDistance = d;
@@ -762,20 +761,17 @@ function handleEarthZoom(lm, now) {
     sendYouTubeGestureCommand("ZOOM_IN");
     zoomCooldown = now + 850;
     previousPinchDistance = d;
-    lastAction = now;
   } else if (change > 0.045) {
     sendYouTubeGestureCommand("ZOOM_OUT");
     zoomCooldown = now + 850;
     previousPinchDistance = d;
-    lastAction = now;
   }
 }
 
 function onResults(results) {
   canvas.width = cameraEl.videoWidth || 640;
   canvas.height = cameraEl.videoHeight || 480;
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
 
   const landmarks = results.multiHandLandmarks &&
     results.multiHandLandmarks[0];
@@ -787,21 +783,16 @@ function onResults(results) {
   }
 
   if (window.drawConnectors && window.HAND_CONNECTIONS) {
-    drawConnectors(ctx, landmarks, HAND_CONNECTIONS, {
-      color:"#35d5ff",
-      lineWidth:3
+    drawConnectors(ctx,landmarks,HAND_CONNECTIONS,{
+      color:"#35d5ff",lineWidth:3
     });
-
-    drawLandmarks(ctx, landmarks, {
-      color:"#42e6a4",
-      lineWidth:1,
-      radius:3
+    drawLandmarks(ctx,landmarks,{
+      color:"#42e6a4",lineWidth:1,radius:3
     });
   }
 
   const gesture = classify(landmarks);
-  gestureEl.textContent = gesture.replaceAll("_", " ");
-
+  gestureEl.textContent = gesture.replaceAll("_"," ");
   const now = Date.now();
 
   if (gesture === "OPEN_PALM") {
@@ -814,7 +805,7 @@ function onResults(results) {
   if (!enabled) return;
 
   if (currentMode === "BROWSER" && browserTarget === "EARTH") {
-    handleEarthZoom(landmarks, now);
+    handleEarthZoom(landmarks,now);
   }
 
   if (gesture === "UNKNOWN" || gesture === "OPEN_PALM") {
@@ -830,13 +821,10 @@ function onResults(results) {
     return;
   }
 
-  if (poseFired) return;
-  if (now - poseSince < 500) return;
-  if (now - lastAction < 500) return;
+  if (poseFired || now - poseSince < 500 || now - lastAction < 500) return;
 
   poseFired = true;
   lastAction = now;
-
   sendPoseAction(gesture);
 }
 
@@ -845,11 +833,7 @@ async function startCamera() {
 
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video:{
-        width:640,
-        height:480,
-        facingMode:"user"
-      },
+      video:{width:640,height:480,facingMode:"user"},
       audio:false
     });
 
@@ -878,7 +862,7 @@ async function startCamera() {
 
     hands.onResults(onResults);
 
-    camera = new Camera(cameraEl, {
+    camera = new Camera(cameraEl,{
       onFrame:async () => {
         if (hands) await hands.send({image:cameraEl});
       },
@@ -887,7 +871,6 @@ async function startCamera() {
     });
 
     camera.start();
-
     say("Camera ready. Show an open palm to activate controls.");
 
   } catch(error) {
@@ -911,19 +894,16 @@ function stopCamera() {
   hands = null;
   enabled = false;
   resetTracking();
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
 
   cameraStatus.textContent = "CAMERA OFF";
   stateEl.textContent = "STOPPED";
   gestureEl.textContent = "CAMERA STOPPED";
-
   say("Camera stopped.");
 }
 
 function updateSlide() {
   const slide = slides[slideIndex];
-
   document.getElementById("slideTitle").textContent = slide.title;
   document.getElementById("slideText").textContent = slide.text;
   document.getElementById("slideNumber").textContent =
@@ -931,32 +911,34 @@ function updateSlide() {
 }
 
 function nextSlide() {
-  slideIndex = Math.min(slides.length - 1, slideIndex + 1);
+  slideIndex = Math.min(slides.length - 1,slideIndex + 1);
   updateSlide();
 }
 
 function previousSlide() {
-  slideIndex = Math.max(0, slideIndex - 1);
+  slideIndex = Math.max(0,slideIndex - 1);
   updateSlide();
 }
 
 function startPresentation() {
   slideIndex = 0;
   updateSlide();
-  say("Presentation started.");
+  say("Default presentation started.");
 }
 
-document.getElementById("start").addEventListener("click", startCamera);
-document.getElementById("stop").addEventListener("click", stopCamera);
+document.getElementById("start").addEventListener("click",startCamera);
+document.getElementById("stop").addEventListener("click",stopCamera);
 
-document.addEventListener("visibilitychange", () => {
+document.addEventListener("visibilitychange",() => {
   if (document.hidden) resetTracking();
 });
 
+externalFrame.addEventListener("error",() => {
+  say("This presentation link may not allow embedding. Try its official Embed link.");
+});
+
 updateSlide();
-
-console.info("NEXUS AI V5.6 loaded.");
+console.info("NEXUS AI V5.7 loaded.");
 </script>
-
 </body>
 </html>
