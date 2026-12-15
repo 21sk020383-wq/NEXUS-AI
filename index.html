@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V5.9</title>
+<title>NEXUS AI V6.0</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -195,6 +195,14 @@ button:disabled {opacity:.5;cursor:not-allowed}
   width:100%;
   height:100%;
 }
+.presentationControls {
+  margin-top:12px;
+  padding:12px;
+  border:1px solid #245c7d;
+  border-radius:10px;
+  background:#071727;
+}
+.presentationControls button {min-width:110px}
 footer {
   text-align:center;
   color:var(--muted);
@@ -211,7 +219,7 @@ footer {
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 5.9</small>
+    <small>GESTURE CONTROL INTERFACE 6.0</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -237,15 +245,15 @@ footer {
 
   <h2 style="margin-top:22px">GESTURE GUIDE</h2>
   <div class="gestureGuide">
-    Open palm — Activate controls / YouTube play-pause after activation<br>
-    Index — Selection up / Next presentation slide<br>
-    Two fingers — Selection down / Next music track<br>
+    Open palm — Activate / YouTube play-pause<br>
+    Index — Selection up / Next slide<br>
+    Two fingers — Selection down / Previous slide<br>
     Three fingers — Selection left<br>
-    Four fingers — Volume down in YouTube and Music<br>
-    OK sign — Select item / Start presentation<br>
+    Four fingers — Volume down / Selection right<br>
+    OK sign — Select / Start presentation<br>
     Music pose — Volume up<br>
     Thumb only — Previous music track<br>
-    Pinch closer / spread — Earth zoom in / out<br>
+    Pinch closer / spread — Earth zoom<br>
     Fist — Close target / Exit presentation
   </div>
 </section>
@@ -280,10 +288,8 @@ footer {
     <h2>YOUTUBE GESTURE MODE</h2>
     <p class="gestureGuide">
       Index — Up | Two fingers — Down<br>
-      Three fingers — Left<br>
-      Four fingers — Volume down<br>
-      Music pose — Volume up<br>
-      Open palm — Play / Pause<br>
+      Three fingers — Left | Four fingers — Volume down<br>
+      Music pose — Volume up | Open palm — Play/Pause<br>
       OK sign — Select video
     </p>
     <button onclick="sendYouTubeGestureCommand('LIST')">REFRESH VIDEO LIST</button>
@@ -341,7 +347,8 @@ footer {
   <div id="presentationPanel" class="modePanel">
     <h2>PRESENTATION MODE</h2>
     <div class="gestureGuide">
-      The default presentation stays here. A supported link replaces it in this same display.
+      Index — Next slide | Two fingers — Previous slide<br>
+      OK sign — Start | Fist — Exit
     </div>
 
     <input id="presentationUrl" class="presentationInput"
@@ -351,6 +358,7 @@ footer {
 
     <button class="primary" onclick="openPresentationLink()">OPEN PRESENTATION LINK</button>
     <button onclick="restoreDefaultPresentation()">RESTORE DEFAULT PRESENTATION</button>
+
     <div class="gestureGuide" id="externalPresentationStatus">
       Showing the default NEXUS AI presentation.
     </div>
@@ -369,16 +377,24 @@ footer {
         allowfullscreen></iframe>
     </div>
 
-    <button onclick="previousSlide()">PREVIOUS SLIDE</button>
-    <button onclick="nextSlide()">NEXT SLIDE</button>
-    <button onclick="startPresentation()">START PRESENTATION</button>
+    <div class="presentationControls">
+      <h2> NEXUS PRESENTATION CONTROLS</h2>
+      <p class="gestureGuide" id="presentationControlMessage">
+        For embedded Google Slides, use its own slide controls if external commands are blocked.
+      </p>
+      <button onclick="presentationPrevious()">PREVIOUS</button>
+      <button onclick="presentationNext()">NEXT</button>
+      <button onclick="presentationStart()">START</button>
+      <button onclick="presentationExit()" class="danger">EXIT</button>
+    </div>
+
     <button onclick="goHome()">NEXUS HOME</button>
   </div>
 </section>
 </div>
 </main>
 
-<footer>NEXUS AI V5.9 | HAND GESTURE INTERFACE</footer>
+<footer>NEXUS AI V6.0 | HAND GESTURE INTERFACE</footer>
 
 <script>
 "use strict";
@@ -393,7 +409,7 @@ const cameraStatus = document.getElementById("cameraStatus");
 const messageEl = document.getElementById("message");
 
 const MUSIC_PLAYLIST =
-  "https://www.youtube.com/playlist?list=PLVo2spxeidmNuClFRFMQzG0TYoacAazKr&index=1&autoplay=1";
+"https://www.youtube.com/playlist?list=PLVo2spxeidmNuClFRFMQzG0TYoacAazKr&index=1&autoplay=1";
 
 let stream = null;
 let hands = null;
@@ -484,14 +500,14 @@ function openMode(mode) {
 
   if (mode === "PRESENTATION") {
     updateSlide();
-    say("Default NEXUS AI presentation is ready.");
+    say("Presentation mode is ready.");
   }
 }
 
 function openMusicPlaylist() {
   showMode("MUSIC");
   sendYouTubeGestureCommand("OPEN_YOUTUBE", MUSIC_PLAYLIST);
-  say("Opening your playlist. You may need to press Play once if autoplay is blocked.");
+  say("Opening your playlist. You may need to press Play once.");
 }
 
 function openBrowser(command, mode) {
@@ -571,17 +587,18 @@ function openPresentationLink() {
     return;
   }
 
-  const embedUrl = makePresentationEmbedUrl(url.href);
-
-  externalFrame.src = embedUrl;
+  externalFrame.src = makePresentationEmbedUrl(url.href);
   externalFrame.style.display = "block";
   defaultPresentation.style.display = "none";
   externalPresentationOpen = true;
 
   document.getElementById("externalPresentationStatus").textContent =
-    "External presentation loaded in the default presentation display area.";
+    "External presentation loaded in the presentation display area.";
 
-  say("Opening your presentation. Embedding depends on the provider's sharing settings.");
+  document.getElementById("presentationControlMessage").textContent =
+    "Google may block NEXUS commands. If navigation does not respond, use the controls inside the embedded presentation.";
+
+  say("Presentation opened. Try the NEXUS controls below.");
 }
 
 function restoreDefaultPresentation() {
@@ -593,17 +610,69 @@ function restoreDefaultPresentation() {
   document.getElementById("externalPresentationStatus").textContent =
     "Showing the default NEXUS AI presentation.";
 
+  document.getElementById("presentationControlMessage").textContent =
+    "NEXUS controls now operate the built-in presentation.";
+
   updateSlide();
   say("Default NEXUS AI presentation restored.");
 }
 
-function controlExternalPresentation(command) {
-  if (!externalPresentationOpen) {
-    say("The default presentation is currently displayed.");
-    return;
+/*
+  External iframe keyboard control is best-effort only.
+  Cross-origin browser security can prevent it from working.
+*/
+function tryExternalPresentationKey(key) {
+  if (!externalPresentationOpen) return false;
+
+  try {
+    externalFrame.contentWindow.focus();
+    externalFrame.contentWindow.postMessage({
+      source:"NEXUS_PRESENTATION_CONTROLLER",
+      command:key
+    },"*");
+  } catch (error) {
+    console.warn("External presentation command unavailable:", error);
   }
 
-  sendYouTubeGestureCommand(command);
+  document.getElementById("presentationControlMessage").textContent =
+    "Command sent. If the slide did not change, use the Google Slides controls inside the presentation.";
+
+  say("Command attempted. Google Slides may require its own controls.");
+  return true;
+}
+
+function presentationNext() {
+  if (externalPresentationOpen) {
+    tryExternalPresentationKey("NEXT");
+  } else {
+    nextSlide();
+  }
+}
+
+function presentationPrevious() {
+  if (externalPresentationOpen) {
+    tryExternalPresentationKey("PREVIOUS");
+  } else {
+    previousSlide();
+  }
+}
+
+function presentationStart() {
+  if (externalPresentationOpen) {
+    tryExternalPresentationKey("START");
+  } else {
+    startPresentation();
+  }
+}
+
+function presentationExit() {
+  if (externalPresentationOpen) {
+    restoreDefaultPresentation();
+  } else {
+    slideIndex = 0;
+    updateSlide();
+    say("Built-in presentation reset.");
+  }
 }
 
 function sendYouTubeGestureCommand(command, value) {
@@ -708,21 +777,14 @@ function sendPoseAction(gesture) {
   }
 
   if (currentMode === "YOUTUBE") {
-    if (gesture === "INDEX") {
-      sendYouTubeGestureCommand("MOVE_UP");
-    } else if (gesture === "TWO") {
-      sendYouTubeGestureCommand("MOVE_DOWN");
-    } else if (gesture === "THREE") {
-      sendYouTubeGestureCommand("MOVE_LEFT");
-    } else if (gesture === "FOUR") {
-      sendYouTubeGestureCommand("VOLUME_DOWN");
-    } else if (gesture === "MUSIC") {
-      sendYouTubeGestureCommand("VOLUME_UP");
-    } else if (gesture === "OPEN_PALM") {
-      sendYouTubeGestureCommand("TOGGLE_PLAY");
-    } else if (gesture === "CONFIRM") {
-      sendYouTubeGestureCommand("SELECT");
-    } else if (gesture === "FIST") {
+    if (gesture === "INDEX") sendYouTubeGestureCommand("MOVE_UP");
+    else if (gesture === "TWO") sendYouTubeGestureCommand("MOVE_DOWN");
+    else if (gesture === "THREE") sendYouTubeGestureCommand("MOVE_LEFT");
+    else if (gesture === "FOUR") sendYouTubeGestureCommand("VOLUME_DOWN");
+    else if (gesture === "MUSIC") sendYouTubeGestureCommand("VOLUME_UP");
+    else if (gesture === "OPEN_PALM") sendYouTubeGestureCommand("TOGGLE_PLAY");
+    else if (gesture === "CONFIRM") sendYouTubeGestureCommand("SELECT");
+    else if (gesture === "FIST") {
       sendYouTubeGestureCommand("CLOSE_TARGET");
       browserTarget = "";
       showMode("HOME");
@@ -731,43 +793,28 @@ function sendPoseAction(gesture) {
   }
 
   if (currentMode === "BROWSER") {
-    if (browserTarget === "EARTH") {
-      if (gesture === "INDEX") sendYouTubeGestureCommand("MOVE_UP");
-      else if (gesture === "TWO") sendYouTubeGestureCommand("MOVE_DOWN");
-      else if (gesture === "THREE") sendYouTubeGestureCommand("MOVE_LEFT");
-      else if (gesture === "FOUR") sendYouTubeGestureCommand("MOVE_RIGHT");
-      else if (gesture === "FIST") {
-        sendYouTubeGestureCommand("CLOSE_TARGET");
-        browserTarget = "";
-        showMode("HOME");
-      }
-    } else {
-      if (gesture === "INDEX") sendYouTubeGestureCommand("MOVE_UP");
-      else if (gesture === "TWO") sendYouTubeGestureCommand("MOVE_DOWN");
-      else if (gesture === "THREE") sendYouTubeGestureCommand("MOVE_LEFT");
-      else if (gesture === "FOUR") sendYouTubeGestureCommand("MOVE_RIGHT");
-      else if (gesture === "CONFIRM") sendYouTubeGestureCommand("SELECT");
-      else if (gesture === "FIST") {
-        sendYouTubeGestureCommand("CLOSE_TARGET");
-        browserTarget = "";
-        showMode("HOME");
-      }
+    if (gesture === "INDEX") sendYouTubeGestureCommand("MOVE_UP");
+    else if (gesture === "TWO") sendYouTubeGestureCommand("MOVE_DOWN");
+    else if (gesture === "THREE") sendYouTubeGestureCommand("MOVE_LEFT");
+    else if (gesture === "FOUR") sendYouTubeGestureCommand("MOVE_RIGHT");
+    else if (gesture === "CONFIRM" && browserTarget !== "EARTH") {
+      sendYouTubeGestureCommand("SELECT");
+    }
+    else if (gesture === "FIST") {
+      sendYouTubeGestureCommand("CLOSE_TARGET");
+      browserTarget = "";
+      showMode("HOME");
     }
     return;
   }
 
   if (currentMode === "MUSIC") {
-    if (gesture === "TWO") {
-      sendYouTubeGestureCommand("NEXT");
-    } else if (gesture === "THUMB") {
-      sendYouTubeGestureCommand("PREVIOUS");
-    } else if (gesture === "MUSIC") {
-      sendYouTubeGestureCommand("VOLUME_UP");
-    } else if (gesture === "FOUR") {
-      sendYouTubeGestureCommand("VOLUME_DOWN");
-    } else if (gesture === "OPEN_PALM") {
-      sendYouTubeGestureCommand("TOGGLE_PLAY");
-    } else if (gesture === "FIST") {
+    if (gesture === "TWO") sendYouTubeGestureCommand("NEXT");
+    else if (gesture === "THUMB") sendYouTubeGestureCommand("PREVIOUS");
+    else if (gesture === "MUSIC") sendYouTubeGestureCommand("VOLUME_UP");
+    else if (gesture === "FOUR") sendYouTubeGestureCommand("VOLUME_DOWN");
+    else if (gesture === "OPEN_PALM") sendYouTubeGestureCommand("TOGGLE_PLAY");
+    else if (gesture === "FIST") {
       sendYouTubeGestureCommand("CLOSE_TARGET");
       showMode("HOME");
     }
@@ -775,29 +822,11 @@ function sendPoseAction(gesture) {
   }
 
   if (currentMode === "PRESENTATION") {
-    if (gesture === "INDEX") {
-      if (externalPresentationOpen) {
-        controlExternalPresentation("PRESENTATION_NEXT");
-      } else {
-        nextSlide();
-      }
-    } else if (gesture === "TWO") {
-      if (externalPresentationOpen) {
-        controlExternalPresentation("PRESENTATION_PREVIOUS");
-      } else {
-        previousSlide();
-      }
-    } else if (gesture === "CONFIRM") {
-      if (externalPresentationOpen) {
-        controlExternalPresentation("PRESENTATION_START");
-      } else {
-        startPresentation();
-      }
-    } else if (gesture === "FIST") {
-      if (externalPresentationOpen) {
-        controlExternalPresentation("PRESENTATION_EXIT");
-        restoreDefaultPresentation();
-      }
+    if (gesture === "INDEX") presentationNext();
+    else if (gesture === "TWO") presentationPrevious();
+    else if (gesture === "CONFIRM") presentationStart();
+    else if (gesture === "FIST") {
+      presentationExit();
       showMode("HOME");
     }
   }
@@ -861,8 +890,6 @@ function onResults(results) {
   gestureEl.textContent = gesture.replaceAll("_"," ");
   const now = Date.now();
 
-  // First open palm activates controls.
-  // Later open palms are allowed to reach sendPoseAction().
   if (gesture === "OPEN_PALM" && !enabled) {
     enabled = true;
     stateEl.textContent = currentMode + " - GESTURE ACTIVE";
@@ -1013,7 +1040,7 @@ externalFrame.addEventListener("error",() => {
 });
 
 updateSlide();
-console.info("NEXUS AI V5.9 loaded.");
+console.info("NEXUS AI V6.0 loaded.");
 </script>
 </body>
 </html>
