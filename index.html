@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V6.1</title>
+<title>NEXUS AI V6.2</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -203,9 +203,7 @@ button:disabled {opacity:.5;cursor:not-allowed}
   background:#071727;
 }
 .presentationControls button {min-width:110px}
-#presentationDisplay {
-  position:relative;
-}
+#presentationDisplay {position:relative}
 footer {
   text-align:center;
   color:var(--muted);
@@ -223,7 +221,7 @@ footer {
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 6.1</small>
+    <small>GESTURE CONTROL INTERFACE 6.2</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -257,7 +255,8 @@ footer {
     Index — Selection up / Next slide<br>
     Two fingers — Selection down / Previous slide<br>
     Three fingers — Selection left<br>
-    Four fingers — Volume down / Selection right<br>
+    Four fingers — Selection right<br>
+    Thumb + middle pinch — Volume down<br>
     OK sign — Select / Start presentation<br>
     Music pose — Volume up<br>
     Thumb only — Previous music track<br>
@@ -308,7 +307,8 @@ footer {
 
     <p class="gestureGuide">
       Index — Up | Two fingers — Down<br>
-      Three fingers — Left | Four fingers — Volume down<br>
+      Three fingers — Left | Four fingers — Right<br>
+      Thumb + middle pinch — Volume down<br>
       Music pose — Volume up | Open palm — Play/Pause<br>
       OK sign — Select video
     </p>
@@ -440,14 +440,12 @@ footer {
 </div>
 </main>
 
-<footer>NEXUS AI V6.1 | HAND GESTURE INTERFACE</footer>
+<footer>NEXUS AI V6.2 | HAND GESTURE INTERFACE</footer>
 
 <script>
 "use strict";
 
-/* -------------------------------
-   ELEMENTS AND VARIABLES
--------------------------------- */
+/* ELEMENTS AND VARIABLES */
 
 const cameraEl = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -509,9 +507,7 @@ const slides = [
   }
 ];
 
-/* -------------------------------
-   GENERAL FUNCTIONS
--------------------------------- */
+/* GENERAL FUNCTIONS */
 
 function say(message) {
   messageEl.textContent = message;
@@ -577,9 +573,7 @@ function openMode(mode) {
   }
 }
 
-/* -------------------------------
-   MUSIC
--------------------------------- */
+/* MUSIC */
 
 function openMusicPlaylist() {
   showMode("MUSIC");
@@ -592,9 +586,7 @@ function openMusicPlaylist() {
   say("Opening your playlist. You may need to press Play once.");
 }
 
-/* -------------------------------
-   BROWSER MODES
--------------------------------- */
+/* BROWSER MODES */
 
 function openBrowser(command, mode) {
   browserTarget = mode;
@@ -617,9 +609,7 @@ function openBrowser(command, mode) {
   say("Opening " + mode + ".");
 }
 
-/* -------------------------------
-   PRESENTATION LINK HANDLING
--------------------------------- */
+/* PRESENTATION LINK HANDLING */
 
 function makePresentationEmbedUrl(raw) {
   const url = new URL(raw);
@@ -688,7 +678,7 @@ function openPresentationLink() {
   ];
 
   if (!allowedHosts.includes(url.hostname.toLowerCase())) {
-    say("Use a supported Google Slides, Canva or Microsoft presentation link.");
+    say("Use a supported Google Slides, Canva or PowerPoint link.");
     return;
   }
 
@@ -767,15 +757,6 @@ function restoreDefaultPresentation() {
   say("Default NEXUS AI presentation restored.");
 }
 
-/*
-  IMPORTANT:
-  A webpage cannot directly control another website's
-  iframe because of browser same-origin security.
-
-  This is only a best-effort message. Google Slides
-  does not have to respond to it.
-*/
-
 function tryExternalPresentationKey(command) {
   if (!externalPresentationOpen) return false;
 
@@ -833,9 +814,7 @@ function presentationExit() {
   }
 }
 
-/* -------------------------------
-   EXTENSION COMMUNICATION
--------------------------------- */
+/* EXTENSION COMMUNICATION */
 
 function sendYouTubeGestureCommand(command, value) {
   window.postMessage({
@@ -868,9 +847,7 @@ window.addEventListener("message", event => {
   }
 });
 
-/* -------------------------------
-   YOUTUBE VIDEO LIST
--------------------------------- */
+/* YOUTUBE VIDEO LIST */
 
 function renderVideos(items) {
   videoItems = items || [];
@@ -903,9 +880,7 @@ function renderVideos(items) {
   });
 }
 
-/* -------------------------------
-   HAND GESTURE RECOGNITION
--------------------------------- */
+/* HAND GESTURE RECOGNITION */
 
 function fingerUp(lm, tip, pip) {
   return lm[tip].y < lm[pip].y;
@@ -934,10 +909,21 @@ function classify(lm) {
     pinky
   ].filter(Boolean).length;
 
-  const pinchDistance = distance(lm[4],lm[8]);
+  const thumbIndexDistance = distance(lm[4],lm[8]);
+  const thumbMiddleDistance = distance(lm[4],lm[12]);
 
+  // Thumb + middle finger pinch: volume down.
+  // Check this before the OK sign.
   if (
-    pinchDistance < 0.055 &&
+    thumbMiddleDistance < 0.055 &&
+    thumbIndexDistance > 0.065
+  ) {
+    return "VOLUME_DOWN";
+  }
+
+  // OK sign: thumb and index finger pinch.
+  if (
+    thumbIndexDistance < 0.055 &&
     middle && ring && pinky
   ) {
     return "CONFIRM";
@@ -979,6 +965,7 @@ function classify(lm) {
     return "THREE";
   }
 
+  // Four fingers up, thumb folded: RIGHT.
   if (count === 4 && !thumbExtended) {
     return "FOUR";
   }
@@ -986,9 +973,7 @@ function classify(lm) {
   return "UNKNOWN";
 }
 
-/* -------------------------------
-   GESTURE ACTIONS
--------------------------------- */
+/* GESTURE ACTIONS */
 
 function sendPoseAction(gesture) {
 
@@ -1027,6 +1012,9 @@ function sendPoseAction(gesture) {
       sendYouTubeGestureCommand("MOVE_LEFT");
     }
     else if (gesture === "FOUR") {
+      sendYouTubeGestureCommand("MOVE_RIGHT");
+    }
+    else if (gesture === "VOLUME_DOWN") {
       sendYouTubeGestureCommand("VOLUME_DOWN");
     }
     else if (gesture === "MUSIC") {
@@ -1119,9 +1107,7 @@ function sendPoseAction(gesture) {
   }
 }
 
-/* -------------------------------
-   GOOGLE EARTH ZOOM
--------------------------------- */
+/* GOOGLE EARTH ZOOM */
 
 function handleEarthZoom(lm, now) {
 
@@ -1159,9 +1145,7 @@ function handleEarthZoom(lm, now) {
   }
 }
 
-/* -------------------------------
-   MEDIAPIPE RESULTS
--------------------------------- */
+/* MEDIAPIPE RESULTS */
 
 function onResults(results) {
 
@@ -1260,9 +1244,7 @@ function onResults(results) {
   sendPoseAction(gesture);
 }
 
-/* -------------------------------
-   CAMERA START
--------------------------------- */
+/* CAMERA START */
 
 async function startCamera() {
 
@@ -1338,9 +1320,7 @@ async function startCamera() {
   }
 }
 
-/* -------------------------------
-   CAMERA STOP
--------------------------------- */
+/* CAMERA STOP */
 
 function stopCamera() {
 
@@ -1373,9 +1353,7 @@ function stopCamera() {
   say("Camera stopped.");
 }
 
-/* -------------------------------
-   DEFAULT PRESENTATION
--------------------------------- */
+/* DEFAULT PRESENTATION */
 
 function updateSlide() {
 
@@ -1419,9 +1397,7 @@ function startPresentation() {
   say("Default presentation started.");
 }
 
-/* -------------------------------
-   BUTTON EVENTS
--------------------------------- */
+/* BUTTON EVENTS */
 
 document.getElementById("start").addEventListener(
   "click",
@@ -1439,9 +1415,7 @@ document.addEventListener("visibilitychange",() => {
   }
 });
 
-/* -------------------------------
-   INITIALISE
--------------------------------- */
+/* INITIALISE */
 
 externalFrame.addEventListener("load",() => {
   if (externalPresentationOpen) {
@@ -1451,7 +1425,7 @@ externalFrame.addEventListener("load",() => {
 
 updateSlide();
 
-console.info("NEXUS AI V6.1 loaded.");
+console.info("NEXUS AI V6.2 loaded.");
 </script>
 
 </body>
