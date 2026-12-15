@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V6.3</title>
+<title>NEXUS AI V6.4</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -221,7 +221,7 @@ footer {
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 6.3</small>
+    <small>GESTURE CONTROL INTERFACE 6.4</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -251,15 +251,16 @@ footer {
 
   <h2 style="margin-top:22px">GESTURE GUIDE</h2>
   <div class="gestureGuide">
-    Open palm — Activate / YouTube play-pause<br>
-    Thumb + index pinch — Music mode / Volume up<br>
+    Open palm — Activate / Play-Pause<br>
+    Thumb + index pinch — Music mode from Home / Volume up<br>
     Thumb + middle pinch — Volume down<br>
     Index — Selection up / Next slide<br>
     Two fingers — Selection down / Previous slide<br>
     Three fingers — Selection left<br>
     Four fingers — Selection right<br>
     OK sign — Select / Start presentation<br>
-    Thumb only — Previous music track<br>
+    Thumb only — Previous video / Previous track<br>
+    Pinky only — Next video / Next track<br>
     Pinch closer / spread — Earth zoom<br>
     Fist — Close target / Exit presentation
   </div>
@@ -306,8 +307,12 @@ footer {
     <h2>YOUTUBE GESTURE MODE</h2>
 
     <p class="gestureGuide">
-      Index — Up | Two fingers — Down<br>
-      Three fingers — Left | Four fingers — Right<br>
+      Index — Move selection up<br>
+      Two fingers — Move selection down<br>
+      Three fingers — Move selection left<br>
+      Four fingers — Move selection right<br>
+      Thumb only — Previous video<br>
+      Pinky only — Next video<br>
       Thumb + index pinch — Volume up<br>
       Thumb + middle pinch — Volume down<br>
       Open palm — Play/Pause<br>
@@ -332,8 +337,8 @@ footer {
     <h2>MUSIC MODE</h2>
 
     <p class="gestureGuide">
-      Two fingers — Next track<br>
       Thumb only — Previous track<br>
+      Pinky only — Next track<br>
       Thumb + index pinch — Volume up<br>
       Thumb + middle pinch — Volume down<br>
       Open palm — Play / Pause
@@ -441,7 +446,7 @@ footer {
 </div>
 </main>
 
-<footer>NEXUS AI V6.3 | HAND GESTURE INTERFACE</footer>
+<footer>NEXUS AI V6.4 | HAND GESTURE INTERFACE</footer>
 
 <script>
 "use strict";
@@ -906,7 +911,6 @@ function classify(lm) {
   const count = [index, middle, ring, pinky]
     .filter(Boolean).length;
 
-  // Normalize pinch distance to the size of the palm.
   const handSize = Math.max(
     distance(lm[5], lm[17]),
     0.001
@@ -924,7 +928,7 @@ function classify(lm) {
   const otherThreeRaised =
     middle && ring && pinky;
 
-  // Volume Up: thumb and index pinch, other fingers folded.
+  // Volume up: thumb-index pinch, other fingers folded.
   if (
     thumbIndexRatio < 0.45 &&
     otherThreeFolded
@@ -932,7 +936,7 @@ function classify(lm) {
     return "VOLUME_UP";
   }
 
-  // Volume Down: thumb and middle pinch, index away.
+  // Volume down: thumb-middle pinch, index away.
   if (
     thumbMiddleRatio < 0.45 &&
     thumbIndexRatio > 0.60
@@ -940,7 +944,7 @@ function classify(lm) {
     return "VOLUME_DOWN";
   }
 
-  // OK sign: thumb and index pinch, other three raised.
+  // OK sign: thumb-index pinch with other three raised.
   if (
     thumbIndexRatio < 0.45 &&
     otherThreeRaised
@@ -962,6 +966,17 @@ function classify(lm) {
     lm[4].y < lm[3].y
   ) {
     return "THUMB";
+  }
+
+  // NEW: pinky only = next media item.
+  if (
+    !index &&
+    !middle &&
+    !ring &&
+    pinky &&
+    !thumbExtended
+  ) {
+    return "PINKY";
   }
 
   if (count === 1 && index) return "INDEX";
@@ -1026,6 +1041,12 @@ function sendPoseAction(gesture) {
     else if (gesture === "FOUR") {
       sendYouTubeGestureCommand("MOVE_RIGHT");
     }
+    else if (gesture === "THUMB") {
+      sendYouTubeGestureCommand("PREVIOUS");
+    }
+    else if (gesture === "PINKY") {
+      sendYouTubeGestureCommand("NEXT");
+    }
     else if (gesture === "VOLUME_UP") {
       sendYouTubeGestureCommand("VOLUME_UP");
     }
@@ -1078,11 +1099,11 @@ function sendPoseAction(gesture) {
 
   if (currentMode === "MUSIC") {
 
-    if (gesture === "TWO") {
-      sendYouTubeGestureCommand("NEXT");
-    }
-    else if (gesture === "THUMB") {
+    if (gesture === "THUMB") {
       sendYouTubeGestureCommand("PREVIOUS");
+    }
+    else if (gesture === "PINKY") {
+      sendYouTubeGestureCommand("NEXT");
     }
     else if (gesture === "VOLUME_UP") {
       sendYouTubeGestureCommand("VOLUME_UP");
@@ -1438,7 +1459,7 @@ externalFrame.addEventListener("load", () => {
 
 updateSlide();
 
-console.info("NEXUS AI V6.3 loaded.");
+console.info("NEXUS AI V6.4 loaded.");
 </script>
 
 </body>
