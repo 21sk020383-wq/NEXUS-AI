@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V6.2</title>
+<title>NEXUS AI V6.3</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -221,7 +221,7 @@ footer {
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 6.2</small>
+    <small>GESTURE CONTROL INTERFACE 6.3</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -252,13 +252,14 @@ footer {
   <h2 style="margin-top:22px">GESTURE GUIDE</h2>
   <div class="gestureGuide">
     Open palm — Activate / YouTube play-pause<br>
+    Thumb up — Open Music Mode from Home<br>
+    Thumb + index pinch — Volume up<br>
+    Thumb + middle pinch — Volume down<br>
     Index — Selection up / Next slide<br>
-    Two fingers — Selection down / Previous slide<br>
+    Two fingers — Selection down / Next music track / Previous slide<br>
     Three fingers — Selection left<br>
     Four fingers — Selection right<br>
-    Thumb + middle pinch — Volume down<br>
     OK sign — Select / Start presentation<br>
-    Music pose — Volume up<br>
     Thumb only — Previous music track<br>
     Pinch closer / spread — Earth zoom<br>
     Fist — Close target / Exit presentation
@@ -308,8 +309,9 @@ footer {
     <p class="gestureGuide">
       Index — Up | Two fingers — Down<br>
       Three fingers — Left | Four fingers — Right<br>
+      Thumb + index pinch — Volume up<br>
       Thumb + middle pinch — Volume down<br>
-      Music pose — Volume up | Open palm — Play/Pause<br>
+      Open palm — Play/Pause<br>
       OK sign — Select video
     </p>
 
@@ -333,8 +335,8 @@ footer {
     <p class="gestureGuide">
       Two fingers — Next track<br>
       Thumb only — Previous track<br>
-      Music pose — Volume up<br>
-      Four fingers — Volume down<br>
+      Thumb + index pinch — Volume up<br>
+      Thumb + middle pinch — Volume down<br>
       Open palm — Play / Pause
     </p>
 
@@ -440,7 +442,7 @@ footer {
 </div>
 </main>
 
-<footer>NEXUS AI V6.2 | HAND GESTURE INTERFACE</footer>
+<footer>NEXUS AI V6.3 | HAND GESTURE INTERFACE</footer>
 
 <script>
 "use strict";
@@ -912,8 +914,11 @@ function classify(lm) {
   const thumbIndexDistance = distance(lm[4],lm[8]);
   const thumbMiddleDistance = distance(lm[4],lm[12]);
 
-  // Thumb + middle finger pinch: volume down.
-  // Check this before the OK sign.
+  /*
+    VOLUME DOWN:
+    Thumb and middle finger close together.
+    Index finger should remain away.
+  */
   if (
     thumbMiddleDistance < 0.055 &&
     thumbIndexDistance > 0.065
@@ -921,12 +926,30 @@ function classify(lm) {
     return "VOLUME_DOWN";
   }
 
-  // OK sign: thumb and index finger pinch.
+  /*
+    OK SIGN:
+    Thumb and index touch.
+    Middle, ring and pinky remain raised.
+  */
   if (
     thumbIndexDistance < 0.055 &&
     middle && ring && pinky
   ) {
     return "CONFIRM";
+  }
+
+  /*
+    VOLUME UP:
+    Thumb and index touch.
+    Other three fingers are folded.
+    This is different from the OK selection gesture.
+  */
+  if (
+    thumbIndexDistance < 0.055 &&
+    !middle && !ring && !pinky &&
+    thumbMiddleDistance > 0.065
+  ) {
+    return "VOLUME_UP";
   }
 
   if (count === 4 && thumbExtended) {
@@ -937,15 +960,10 @@ function classify(lm) {
     return "FIST";
   }
 
-  if (
-    count === 1 &&
-    index &&
-    thumbExtended &&
-    Math.abs(lm[8].y - lm[5].y) < 0.12
-  ) {
-    return "MUSIC";
-  }
-
+  /*
+    MUSIC MODE ENTRY:
+    Thumb up, with the four fingers folded.
+  */
   if (
     count === 0 &&
     thumbExtended &&
@@ -965,7 +983,9 @@ function classify(lm) {
     return "THREE";
   }
 
-  // Four fingers up, thumb folded: RIGHT.
+  /*
+    Four fingers raised with thumb folded = RIGHT.
+  */
   if (count === 4 && !thumbExtended) {
     return "FOUR";
   }
@@ -981,7 +1001,7 @@ function sendPoseAction(gesture) {
     if (gesture === "TWO") {
       openMode("YOUTUBE");
     }
-    else if (gesture === "MUSIC") {
+    else if (gesture === "THUMB") {
       openMode("MUSIC");
     }
     else if (gesture === "FOUR") {
@@ -990,7 +1010,7 @@ function sendPoseAction(gesture) {
     else if (gesture === "INDEX") {
       openBrowser("OPEN_GOOGLE","GOOGLE");
     }
-    else if (gesture === "THUMB") {
+    else if (gesture === "MUSIC") {
       openBrowser("OPEN_CANVA","CANVA");
     }
     else if (gesture === "CONFIRM") {
@@ -1017,7 +1037,7 @@ function sendPoseAction(gesture) {
     else if (gesture === "VOLUME_DOWN") {
       sendYouTubeGestureCommand("VOLUME_DOWN");
     }
-    else if (gesture === "MUSIC") {
+    else if (gesture === "VOLUME_UP") {
       sendYouTubeGestureCommand("VOLUME_UP");
     }
     else if (gesture === "OPEN_PALM") {
@@ -1072,10 +1092,10 @@ function sendPoseAction(gesture) {
     else if (gesture === "THUMB") {
       sendYouTubeGestureCommand("PREVIOUS");
     }
-    else if (gesture === "MUSIC") {
+    else if (gesture === "VOLUME_UP") {
       sendYouTubeGestureCommand("VOLUME_UP");
     }
-    else if (gesture === "FOUR") {
+    else if (gesture === "VOLUME_DOWN") {
       sendYouTubeGestureCommand("VOLUME_DOWN");
     }
     else if (gesture === "OPEN_PALM") {
@@ -1425,7 +1445,7 @@ externalFrame.addEventListener("load",() => {
 
 updateSlide();
 
-console.info("NEXUS AI V6.2 loaded.");
+console.info("NEXUS AI V6.3 loaded.");
 </script>
 
 </body>
