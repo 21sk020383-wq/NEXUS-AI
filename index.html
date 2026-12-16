@@ -396,8 +396,14 @@ function openMode(mode) {
 
 function openMusicPlaylist() {
   showMode("MUSIC");
+
   sendYouTubeGestureCommand("OPEN_YOUTUBE", MUSIC_PLAYLIST);
-  say("Opening your music playlist.");
+
+  say("Opening your playlist and starting Track 1.");
+
+  setTimeout(() => {
+    sendYouTubeGestureCommand("TOGGLE_PLAY");
+  }, 3000);
 }
 
 function openBrowser(command, mode) {
