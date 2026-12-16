@@ -523,6 +523,7 @@ function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
+
 function classify(lm) {
   const handSize = Math.max(distance(lm[5], lm[17]), 0.001);
 
@@ -543,28 +544,29 @@ function classify(lm) {
   const thumbIndex = distance(lm[4], lm[8]) / handSize;
   const thumbMiddle = distance(lm[4], lm[12]) / handSize;
 
-  if (index && !middle && !ring && !pinky) {
-    if (thumbIndex < 0.22) return "VOLUME_UP";
-    return "INDEX";
-  }
+  // Check pinch gestures FIRST.
+  if (thumbIndex < 0.32) return "VOLUME_UP";
+  if (thumbMiddle < 0.32) return "VOLUME_DOWN";
 
-  if (!index && middle && !ring && !pinky && thumbMiddle < 0.22) {
-    return "VOLUME_DOWN";
-  }
+  // OK sign.
+  if (index && middle && ring && pinky &&
+      thumbIndex < 0.45) return "CONFIRM";
 
-  if (thumbIndex < 0.32 && middle && ring && pinky) return "CONFIRM";
-
+  // Finger combinations.
+  if (index && !middle && !ring && !pinky) return "INDEX";
   if (index && middle && !ring && !pinky) return "TWO";
   if (index && middle && ring && !pinky) return "THREE";
   if (index && middle && ring && pinky && !thumbExtended) return "FOUR";
   if (index && middle && ring && pinky && thumbExtended) return "OPEN_PALM";
 
+  // Individual fingers.
   if (!index && !middle && !ring && !pinky && thumbExtended) return "THUMB";
   if (!index && !middle && !ring && !pinky && !thumbExtended) return "FIST";
   if (!index && !middle && !ring && pinky && !thumbExtended) return "PINKY";
 
   return "UNKNOWN";
 }
+
 
 function sendPoseAction(gesture) {
   if (currentMode === "HOME") {
