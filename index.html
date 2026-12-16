@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V6.7</title>
+<title>NEXUS AI V6.8</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -151,16 +151,6 @@ button:disabled {opacity:.5;cursor:not-allowed}
   background:#16445a;
   border:1px solid var(--cyan);
 }
-.presentationInput {
-  width:100%;
-  padding:12px;
-  margin:8px 0;
-  border-radius:8px;
-  border:1px solid var(--cyan);
-  background:#071727;
-  color:var(--white);
-  font-size:14px;
-}
 .gestureGuide {
   color:var(--muted);
   font-size:13px;
@@ -231,7 +221,7 @@ footer {
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 6.7</small>
+    <small>GESTURE CONTROL INTERFACE 6.8</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -262,10 +252,10 @@ footer {
   <h2 style="margin-top:22px">GESTURE GUIDE</h2>
   <div class="gestureGuide">
     Open palm — Activate controls<br>
-    Thumb + index pinch — Music mode / Volume up<br>
+    Thumb + index pinch — Volume up<br>
     Thumb + middle pinch — Volume down<br>
-    Index — Next slide / Selection up<br>
-    Two fingers — Previous slide / Next video<br>
+    Index — Selection up / Next slide<br>
+    Two fingers — Next video / Previous slide<br>
     Three fingers — Selection left<br>
     Four fingers — Presentation mode / Selection right<br>
     OK sign — Start / Select<br>
@@ -293,7 +283,7 @@ footer {
 
       <div class="app" onclick="openMode('PRESENTATION')">
         <strong>PRESENTATION</strong>
-        <span>Control Gamma and PowerPoint</span>
+        <span>Built-in slides and PowerPoint</span>
       </div>
 
       <div class="app" onclick="openBrowser('OPEN_GOOGLE','GOOGLE')">
@@ -322,7 +312,7 @@ footer {
       Four fingers — Move right<br>
       Two fingers — Next video<br>
       Thumb — Previous video<br>
-      Pinch — Volume up<br>
+      Thumb + index pinch — Volume up<br>
       Thumb + middle pinch — Volume down<br>
       Open palm — Play/Pause<br>
       OK sign — Select video
@@ -392,24 +382,7 @@ footer {
       Index — Next slide<br>
       Two fingers — Previous slide<br>
       OK sign — Start presentation<br>
-      Fist — Exit and close presentation
-    </div>
-
-    <h2 style="margin-top:18px">GAMMA PRESENTATION LINK</h2>
-
-    <input
-      id="presentationUrl"
-      class="presentationInput"
-      type="url"
-      placeholder="Paste your Gamma presentation link"
-      autocomplete="url">
-
-    <button class="primary" onclick="openPresentationLink()">
-      OPEN GAMMA PRESENTATION
-    </button>
-
-    <div class="gestureGuide" id="externalPresentationStatus">
-      Paste your Gamma link and click Open Gamma Presentation.
+      Fist — Exit presentation
     </div>
 
     <h2 style="margin-top:18px">POWERPOINT FILE</h2>
@@ -445,7 +418,7 @@ footer {
       <h2>NEXUS PRESENTATION CONTROLS</h2>
 
       <p class="gestureGuide" id="presentationControlMessage">
-        Paste a Gamma link or load a PowerPoint presentation.
+        Load a PowerPoint file or use the built-in presentation.
       </p>
 
       <button onclick="presentationPrevious()">PREVIOUS</button>
@@ -462,7 +435,7 @@ footer {
 </div>
 </main>
 
-<footer>NEXUS AI V6.7 | GESTURE-BASED CONTROL INTERFACE</footer>
+<footer>NEXUS AI V6.8 | GESTURE-BASED CONTROL INTERFACE</footer>
 
 <script>
 "use strict";
@@ -506,12 +479,11 @@ let selectedIndex = 0;
 let videoItems = [];
 
 let slideIndex = 0;
-let externalPresentationOpen = false;
 
 let pptxViewer = null;
 let pptxLoaded = false;
 
-/* DEFAULT PRESENTATION */
+/* BUILT-IN PRESENTATION */
 
 const slides = [
   {
@@ -606,7 +578,6 @@ function showMode(mode) {
 function closeTargetAndHome() {
   sendYouTubeGestureCommand("CLOSE_TARGET");
   browserTarget = "";
-  externalPresentationOpen = false;
   showMode("HOME");
   say("Closing target and returning to NEXUS.");
 }
@@ -616,12 +587,7 @@ function goHome() {
     sendYouTubeGestureCommand("CLOSE_TARGET");
   }
 
-  if (currentMode === "PRESENTATION" && externalPresentationOpen) {
-    sendYouTubeGestureCommand("CLOSE_TARGET");
-  }
-
   browserTarget = "";
-  externalPresentationOpen = false;
   showMode("HOME");
   say("Returned to NEXUS home.");
 }
@@ -639,11 +605,12 @@ function openMode(mode) {
   }
 
   if (mode === "PRESENTATION") {
+    updateSlide();
+
     if (pptxLoaded) {
       say("Your PowerPoint is ready.");
     } else {
-      updateSlide();
-      say("Paste your Gamma presentation link.");
+      say("Presentation mode ready. Select a PPTX or use the built-in slides.");
     }
   }
 }
@@ -673,68 +640,6 @@ function openBrowser(command, mode) {
 
   sendYouTubeGestureCommand(command);
   say("Opening " + mode + ".");
-}
-
-/* GAMMA PRESENTATION */
-
-function openPresentationLink() {
-  const raw = document.getElementById("presentationUrl").value.trim();
-
-  if (!raw) {
-    say("Paste your Gamma presentation link first.");
-    return;
-  }
-
-  let url;
-
-  try {
-    url = new URL(raw);
-  } catch (_) {
-    say("That is not a valid link.");
-    return;
-  }
-
-  if (
-    url.protocol !== "https:" ||
-    !["gamma.app","www.gamma.app"].includes(url.hostname) ||
-    !url.pathname.startsWith("/docs/")
-  ) {
-    say("Please paste a valid Gamma presentation link.");
-    return;
-  }
-
-  if (pptxLoaded) removePPTX();
-
-  externalPresentationOpen = true;
-
-  document.getElementById("externalPresentationStatus").textContent =
-    "Opening Gamma in the separate Chrome window.";
-
-  document.getElementById("presentationControlMessage").textContent =
-    "Index: next slide | Two fingers: previous | OK sign: start | Fist: exit.";
-
-  sendYouTubeGestureCommand("OPEN_PRESENTATION", url.href);
-  say("Opening your Gamma presentation.");
-}
-
-function tryExternalPresentationKey(command) {
-  if (!externalPresentationOpen) return false;
-
-  const commands = {
-    NEXT:"PRESENTATION_NEXT",
-    PREVIOUS:"PRESENTATION_PREVIOUS",
-    START:"PRESENTATION_START",
-    EXIT:"PRESENTATION_EXIT"
-  };
-
-  const extensionCommand = commands[command];
-
-  if (extensionCommand) {
-    sendYouTubeGestureCommand(extensionCommand);
-    return true;
-  }
-
-  return false;
 }
 
 /* LOCAL PPTX IMPORT */
@@ -780,7 +685,6 @@ document.getElementById("pptxFile").addEventListener("change", async event => {
     await pptxViewer.load(file);
 
     pptxLoaded = true;
-    externalPresentationOpen = false;
 
     pptxStage.style.display = "block";
     defaultPresentation.style.display = "none";
@@ -821,6 +725,7 @@ function removePPTX() {
   document.getElementById("pptxStatus").textContent =
     "No PowerPoint file selected.";
 
+  updateSlide();
   say("PowerPoint removed.");
 }
 
@@ -853,8 +758,6 @@ function pptxStart() {
 function presentationNext() {
   if (pptxLoaded) {
     pptxNext();
-  } else if (externalPresentationOpen) {
-    tryExternalPresentationKey("NEXT");
   } else {
     nextSlide();
   }
@@ -863,8 +766,6 @@ function presentationNext() {
 function presentationPrevious() {
   if (pptxLoaded) {
     pptxPrevious();
-  } else if (externalPresentationOpen) {
-    tryExternalPresentationKey("PREVIOUS");
   } else {
     previousSlide();
   }
@@ -873,8 +774,6 @@ function presentationPrevious() {
 function presentationStart() {
   if (pptxLoaded) {
     pptxStart();
-  } else if (externalPresentationOpen) {
-    tryExternalPresentationKey("START");
   } else {
     startPresentation();
   }
@@ -883,13 +782,6 @@ function presentationStart() {
 function presentationExit() {
   if (pptxLoaded) {
     removePPTX();
-  } else if (externalPresentationOpen) {
-    sendYouTubeGestureCommand("PRESENTATION_EXIT");
-    sendYouTubeGestureCommand("CLOSE_TARGET");
-
-    externalPresentationOpen = false;
-    defaultPresentation.style.display = "flex";
-    updateSlide();
   } else {
     slideIndex = 0;
     updateSlide();
@@ -908,8 +800,6 @@ function presentationFullscreen() {
         say("Fullscreen unavailable.");
       });
     }
-  } else if (externalPresentationOpen) {
-    say("Use the Gamma window's own fullscreen control.");
   } else {
     document.getElementById("presentationDisplay")
       .requestFullscreen?.()
@@ -963,9 +853,6 @@ function classify(lm) {
   const ring = fingerUp(lm,16,14);
   const pinky = fingerUp(lm,20,18);
 
-  const thumbExtended =
-    Math.abs(lm[4].x - lm[2].x) > 0.08;
-
   const count = [index,middle,ring,pinky].filter(Boolean).length;
 
   const handSize = Math.max(distance(lm[5],lm[17]),0.001);
@@ -976,39 +863,38 @@ function classify(lm) {
   const thumbMiddleRatio =
     distance(lm[4],lm[12]) / handSize;
 
-  const otherThreeFolded = !middle && !ring && !pinky;
-  const otherThreeRaised = middle && ring && pinky;
+  const thumbExtensionRatio =
+    distance(lm[4],lm[2]) / handSize;
 
+  const thumbExtended = thumbExtensionRatio > 0.55;
+
+  /*
+    PRIORITY 1: OK SIGN
+    Thumb and index touch, with the other three fingers raised.
+  */
   if (
-    thumbIndexRatio < 0.45 &&
-    otherThreeRaised
-  ) return "CONFIRM";
+    thumbIndexRatio < 0.38 &&
+    middle && ring && pinky
+  ) {
+    return "CONFIRM";
+  }
 
+  /*
+    PRIORITY 2: VOLUME UP
+    Thumb and index touch while the other fingers are folded.
+  */
   if (
-    thumbIndexRatio < 0.45 &&
-    otherThreeFolded
-  ) return "VOLUME_UP";
+    thumbIndexRatio < 0.38 &&
+    !middle && !ring && !pinky
+  ) {
+    return "VOLUME_UP";
+  }
 
-  if (
-    thumbMiddleRatio < 0.45 &&
-    thumbIndexRatio > 0.60
-  ) return "VOLUME_DOWN";
-
-  if (count === 4 && thumbExtended) return "OPEN_PALM";
-
-  if (count === 0 && !thumbExtended) return "FIST";
-
-  if (
-    count === 0 &&
-    thumbExtended &&
-    lm[4].y < lm[3].y
-  ) return "THUMB";
-
-  if (
-    !index && !middle && !ring &&
-    pinky && !thumbExtended
-  ) return "PINKY";
-
+  /*
+    PRIORITY 3: NORMAL FINGER GESTURES
+    Check these before volume down so an index finger
+    cannot accidentally become a volume command.
+  */
   if (count === 1 && index) return "INDEX";
 
   if (count === 2 && index && middle) return "TWO";
@@ -1018,6 +904,43 @@ function classify(lm) {
   }
 
   if (count === 4 && !thumbExtended) return "FOUR";
+
+  if (count === 4 && thumbExtended) return "OPEN_PALM";
+
+  /*
+    PRIORITY 4: VOLUME DOWN
+    Thumb must be close to middle fingertip.
+    Index, ring and pinky must be folded.
+    This prevents the index-only gesture from triggering it.
+  */
+  if (
+    thumbMiddleRatio < 0.38 &&
+    thumbIndexRatio > 0.65 &&
+    !index && !ring && !pinky
+  ) {
+    return "VOLUME_DOWN";
+  }
+
+  if (
+    count === 0 &&
+    thumbExtended
+  ) {
+    return "THUMB";
+  }
+
+  if (
+    count === 0 &&
+    !thumbExtended
+  ) {
+    return "FIST";
+  }
+
+  if (
+    !index && !middle && !ring &&
+    pinky && !thumbExtended
+  ) {
+    return "PINKY";
+  }
 
   return "UNKNOWN";
 }
@@ -1110,13 +1033,13 @@ function sendPoseAction(gesture) {
   if (currentMode === "PRESENTATION") {
     if (gesture === "INDEX") {
       presentationNext();
-      say("Next slide command sent.");
+      say("Next slide.");
     } else if (gesture === "TWO") {
       presentationPrevious();
-      say("Previous slide command sent.");
+      say("Previous slide.");
     } else if (gesture === "CONFIRM") {
       presentationStart();
-      say("Start presentation command sent.");
+      say("Presentation started.");
     } else if (gesture === "FIST") {
       presentationExit();
     }
@@ -1359,7 +1282,7 @@ document.addEventListener("visibilitychange",() => {
 
 updateSlide();
 
-console.info("NEXUS AI V6.7 loaded.");
+console.info("NEXUS AI V6.8 loaded.");
 </script>
 
 </body>
