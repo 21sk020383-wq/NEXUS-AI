@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V6.4</title>
+<title>NEXUS AI V6.5</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -221,7 +221,7 @@ footer {
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 6.4</small>
+    <small>GESTURE CONTROL INTERFACE 6.5</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -255,12 +255,12 @@ footer {
     Thumb + index pinch — Music mode from Home / Volume up<br>
     Thumb + middle pinch — Volume down<br>
     Index — Selection up / Next slide<br>
-    Two fingers — Selection down / Previous slide<br>
+    Two fingers — Next video / Next track / Previous slide<br>
     Three fingers — Selection left<br>
     Four fingers — Selection right<br>
     OK sign — Select / Start presentation<br>
     Thumb only — Previous video / Previous track<br>
-    Pinky only — Next video / Next track<br>
+    Pinky only — YouTube selection down<br>
     Pinch closer / spread — Earth zoom<br>
     Fist — Close target / Exit presentation
   </div>
@@ -308,11 +308,11 @@ footer {
 
     <p class="gestureGuide">
       Index — Move selection up<br>
-      Two fingers — Move selection down<br>
+      Pinky only — Move selection down<br>
       Three fingers — Move selection left<br>
       Four fingers — Move selection right<br>
+      Two fingers — Next video<br>
       Thumb only — Previous video<br>
-      Pinky only — Next video<br>
       Thumb + index pinch — Volume up<br>
       Thumb + middle pinch — Volume down<br>
       Open palm — Play/Pause<br>
@@ -337,8 +337,8 @@ footer {
     <h2>MUSIC MODE</h2>
 
     <p class="gestureGuide">
+      Two fingers — Next track<br>
       Thumb only — Previous track<br>
-      Pinky only — Next track<br>
       Thumb + index pinch — Volume up<br>
       Thumb + middle pinch — Volume down<br>
       Open palm — Play / Pause
@@ -396,13 +396,8 @@ footer {
       OPEN PRESENTATION LINK
     </button>
 
-    <button onclick="openExternalPresentationTab()">
-      OPEN IN NEW TAB
-    </button>
-
-    <button onclick="restoreDefaultPresentation()">
-      RESTORE DEFAULT PRESENTATION
-    </button>
+    <button onclick="openExternalPresentationTab()">OPEN IN NEW TAB</button>
+    <button onclick="restoreDefaultPresentation()">RESTORE DEFAULT PRESENTATION</button>
 
     <div class="gestureGuide" id="externalPresentationStatus">
       Showing the default NEXUS AI presentation.
@@ -446,12 +441,10 @@ footer {
 </div>
 </main>
 
-<footer>NEXUS AI V6.4 | HAND GESTURE INTERFACE</footer>
+<footer>NEXUS AI V6.5 | HAND GESTURE INTERFACE</footer>
 
 <script>
 "use strict";
-
-/* ELEMENTS AND VARIABLES */
 
 const cameraEl = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -512,8 +505,6 @@ const slides = [
     text:"Welcome to the future of gesture-based computing."
   }
 ];
-
-/* GENERAL FUNCTIONS */
 
 function say(message) {
   messageEl.textContent = message;
@@ -579,8 +570,6 @@ function openMode(mode) {
   }
 }
 
-/* MUSIC */
-
 function openMusicPlaylist() {
   showMode("MUSIC");
 
@@ -591,8 +580,6 @@ function openMusicPlaylist() {
 
   say("Opening your playlist. You may need to press Play once.");
 }
-
-/* BROWSER MODES */
 
 function openBrowser(command, mode) {
   browserTarget = mode;
@@ -615,25 +602,19 @@ function openBrowser(command, mode) {
   say("Opening " + mode + ".");
 }
 
-/* PRESENTATION LINK HANDLING */
+/* PRESENTATION */
 
 function makePresentationEmbedUrl(raw) {
   const url = new URL(raw);
   const host = url.hostname.toLowerCase();
 
   if (host === "docs.google.com") {
-    const match = url.pathname.match(
-      /\/presentation\/d\/([^/]+)/
-    );
+    const match = url.pathname.match(/\/presentation\/d\/([^/]+)/);
 
     if (match) {
-      const presentationId = match[1];
-
-      return (
-        "https://docs.google.com/presentation/d/" +
-        presentationId +
-        "/embed?start=false&loop=false&delayms=3000"
-      );
+      return "https://docs.google.com/presentation/d/" +
+        match[1] +
+        "/embed?start=false&loop=false&delayms=3000";
     }
   }
 
@@ -651,9 +632,7 @@ function makePresentationEmbedUrl(raw) {
 }
 
 function openPresentationLink() {
-  const raw = (
-    document.getElementById("presentationUrl").value || ""
-  ).trim();
+  const raw = document.getElementById("presentationUrl").value.trim();
 
   if (!raw) {
     say("Paste a presentation link first.");
@@ -669,7 +648,7 @@ function openPresentationLink() {
     return;
   }
 
-  if (url.protocol !== "https:" && url.protocol !== "http:") {
+  if (!["https:","http:"].includes(url.protocol)) {
     say("Only web presentation links are supported.");
     return;
   }
@@ -688,43 +667,30 @@ function openPresentationLink() {
     return;
   }
 
-  let embedUrl;
-
   try {
-    embedUrl = makePresentationEmbedUrl(url.href);
+    externalFrame.src = makePresentationEmbedUrl(url.href);
+    externalFrame.style.display = "block";
+    defaultPresentation.style.display = "none";
+    externalPresentationOpen = true;
+
+    document.getElementById("externalPresentationStatus").textContent =
+      "External presentation requested. Check whether the provider allows embedding.";
+
+    document.getElementById("presentationControlMessage").textContent =
+      "External slide commands may be blocked. Use the presentation's own controls if necessary.";
+
+    say("Presentation link sent to the display area.");
   } catch (error) {
-    say("Could not prepare this presentation link.");
     console.error(error);
-    return;
+    say("Could not prepare this presentation link.");
   }
-
-  externalFrame.src = embedUrl;
-  externalFrame.style.display = "block";
-  defaultPresentation.style.display = "none";
-
-  externalPresentationOpen = true;
-
-  document.getElementById("externalPresentationStatus").textContent =
-    "External presentation requested. Check whether the provider allows embedding.";
-
-  document.getElementById("presentationControlMessage").textContent =
-    "External slide commands may be blocked. Use the presentation's own controls if necessary.";
-
-  say("Presentation link sent to the display area.");
 }
 
 function openExternalPresentationTab() {
-  const raw = (
-    document.getElementById("presentationUrl").value || ""
-  ).trim();
+  const raw = document.getElementById("presentationUrl").value.trim();
 
   try {
     const url = new URL(raw);
-
-    if (url.protocol !== "https:" && url.protocol !== "http:") {
-      throw new Error("Invalid protocol");
-    }
-
     const allowedHosts = [
       "docs.google.com",
       "www.canva.com",
@@ -734,14 +700,16 @@ function openExternalPresentationTab() {
       "onedrive.live.com"
     ];
 
-    if (!allowedHosts.includes(url.hostname.toLowerCase())) {
-      throw new Error("Unsupported presentation host");
+    if (
+      !["https:","http:"].includes(url.protocol) ||
+      !allowedHosts.includes(url.hostname.toLowerCase())
+    ) {
+      throw new Error("Unsupported presentation link");
     }
 
     window.open(url.href, "_blank", "noopener,noreferrer");
     say("Opening the original presentation in a new tab.");
-
-  } catch (error) {
+  } catch {
     say("Enter a valid supported presentation link first.");
   }
 }
@@ -749,7 +717,6 @@ function openExternalPresentationTab() {
 function restoreDefaultPresentation() {
   externalFrame.src = "about:blank";
   externalFrame.style.display = "none";
-
   defaultPresentation.style.display = "flex";
   externalPresentationOpen = false;
 
@@ -768,21 +735,15 @@ function tryExternalPresentationKey(command) {
 
   try {
     externalFrame.contentWindow.focus();
-
     externalFrame.contentWindow.postMessage({
       source:"NEXUS_PRESENTATION_CONTROLLER",
-      command:command
+      command
     }, "*");
-
   } catch (error) {
-    console.warn("External presentation command unavailable:", error);
+    console.warn(error);
   }
 
-  document.getElementById("presentationControlMessage").textContent =
-    "Command attempted. If the slide did not change, use the controls inside the presentation.";
-
   say("External command attempted. Provider restrictions may prevent it.");
-
   return true;
 }
 
@@ -826,8 +787,8 @@ function sendYouTubeGestureCommand(command, value) {
   window.postMessage({
     source:"NEXUS_AI",
     type:"NEXUS_YT_COMMAND",
-    command:command,
-    value:value
+    command,
+    value
   }, window.location.origin);
 }
 
@@ -848,12 +809,8 @@ window.addEventListener("message", event => {
   if (response.message) say(response.message);
   if (response.error) say(response.error);
 
-  if (response.videos) {
-    renderVideos(response.videos);
-  }
+  if (response.videos) renderVideos(response.videos);
 });
-
-/* YOUTUBE VIDEO LIST */
 
 function renderVideos(items) {
   videoItems = items || [];
@@ -866,10 +823,7 @@ function renderVideos(items) {
     return;
   }
 
-  selectedIndex = Math.min(
-    selectedIndex,
-    videoItems.length - 1
-  );
+  selectedIndex = Math.min(selectedIndex, videoItems.length - 1);
 
   videoItems.forEach((item, index) => {
     const div = document.createElement("div");
@@ -886,17 +840,14 @@ function renderVideos(items) {
   });
 }
 
-/* HAND GESTURE RECOGNITION */
+/* GESTURE RECOGNITION */
 
 function fingerUp(lm, tip, pip) {
   return lm[tip].y < lm[pip].y;
 }
 
 function distance(a, b) {
-  return Math.hypot(
-    a.x - b.x,
-    a.y - b.y
-  );
+  return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
 function classify(lm) {
@@ -908,35 +859,23 @@ function classify(lm) {
   const thumbExtended =
     Math.abs(lm[4].x - lm[2].x) > 0.08;
 
-  const count = [index, middle, ring, pinky]
-    .filter(Boolean).length;
+  const count = [index,middle,ring,pinky].filter(Boolean).length;
 
-  const handSize = Math.max(
-    distance(lm[5], lm[17]),
-    0.001
-  );
+  const handSize = Math.max(distance(lm[5],lm[17]),0.001);
 
   const thumbIndexRatio =
-    distance(lm[4], lm[8]) / handSize;
+    distance(lm[4],lm[8]) / handSize;
 
   const thumbMiddleRatio =
-    distance(lm[4], lm[12]) / handSize;
+    distance(lm[4],lm[12]) / handSize;
 
-  const otherThreeFolded =
-    !middle && !ring && !pinky;
+  const otherThreeFolded = !middle && !ring && !pinky;
+  const otherThreeRaised = middle && ring && pinky;
 
-  const otherThreeRaised =
-    middle && ring && pinky;
-
-  // Volume up: thumb-index pinch, other fingers folded.
-  if (
-    thumbIndexRatio < 0.45 &&
-    otherThreeFolded
-  ) {
+  if (thumbIndexRatio < 0.45 && otherThreeFolded) {
     return "VOLUME_UP";
   }
 
-  // Volume down: thumb-middle pinch, index away.
   if (
     thumbMiddleRatio < 0.45 &&
     thumbIndexRatio > 0.60
@@ -944,7 +883,6 @@ function classify(lm) {
     return "VOLUME_DOWN";
   }
 
-  // OK sign: thumb-index pinch with other three raised.
   if (
     thumbIndexRatio < 0.45 &&
     otherThreeRaised
@@ -968,7 +906,6 @@ function classify(lm) {
     return "THUMB";
   }
 
-  // NEW: pinky only = next media item.
   if (
     !index &&
     !middle &&
@@ -981,20 +918,13 @@ function classify(lm) {
 
   if (count === 1 && index) return "INDEX";
 
-  if (count === 2 && index && middle) {
-    return "TWO";
-  }
+  if (count === 2 && index && middle) return "TWO";
 
-  if (
-    count === 3 &&
-    index && middle && ring && !pinky
-  ) {
+  if (count === 3 && index && middle && ring && !pinky) {
     return "THREE";
   }
 
-  if (count === 4 && !thumbExtended) {
-    return "FOUR";
-  }
+  if (count === 4 && !thumbExtended) return "FOUR";
 
   return "UNKNOWN";
 }
@@ -1002,138 +932,100 @@ function classify(lm) {
 /* GESTURE ACTIONS */
 
 function sendPoseAction(gesture) {
-
   if (currentMode === "HOME") {
-
     if (gesture === "TWO") {
       openMode("YOUTUBE");
-    }
-    else if (gesture === "VOLUME_UP") {
+    } else if (gesture === "VOLUME_UP") {
       openMode("MUSIC");
-    }
-    else if (gesture === "FOUR") {
+    } else if (gesture === "FOUR") {
       openMode("PRESENTATION");
-    }
-    else if (gesture === "INDEX") {
+    } else if (gesture === "INDEX") {
       openBrowser("OPEN_GOOGLE","GOOGLE");
-    }
-    else if (gesture === "THUMB") {
+    } else if (gesture === "THUMB") {
       openBrowser("OPEN_CANVA","CANVA");
-    }
-    else if (gesture === "CONFIRM") {
+    } else if (gesture === "CONFIRM") {
       openBrowser("OPEN_EARTH","EARTH");
     }
-
     return;
   }
 
   if (currentMode === "YOUTUBE") {
-
     if (gesture === "INDEX") {
       sendYouTubeGestureCommand("MOVE_UP");
-    }
-    else if (gesture === "TWO") {
+    } else if (gesture === "PINKY") {
       sendYouTubeGestureCommand("MOVE_DOWN");
-    }
-    else if (gesture === "THREE") {
+    } else if (gesture === "THREE") {
       sendYouTubeGestureCommand("MOVE_LEFT");
-    }
-    else if (gesture === "FOUR") {
+    } else if (gesture === "FOUR") {
       sendYouTubeGestureCommand("MOVE_RIGHT");
-    }
-    else if (gesture === "THUMB") {
-      sendYouTubeGestureCommand("PREVIOUS");
-    }
-    else if (gesture === "PINKY") {
+    } else if (gesture === "TWO") {
       sendYouTubeGestureCommand("NEXT");
-    }
-    else if (gesture === "VOLUME_UP") {
+    } else if (gesture === "THUMB") {
+      sendYouTubeGestureCommand("PREVIOUS");
+    } else if (gesture === "VOLUME_UP") {
       sendYouTubeGestureCommand("VOLUME_UP");
-    }
-    else if (gesture === "VOLUME_DOWN") {
+    } else if (gesture === "VOLUME_DOWN") {
       sendYouTubeGestureCommand("VOLUME_DOWN");
-    }
-    else if (gesture === "OPEN_PALM") {
+    } else if (gesture === "OPEN_PALM") {
       sendYouTubeGestureCommand("TOGGLE_PLAY");
-    }
-    else if (gesture === "CONFIRM") {
+    } else if (gesture === "CONFIRM") {
       sendYouTubeGestureCommand("SELECT");
-    }
-    else if (gesture === "FIST") {
+    } else if (gesture === "FIST") {
       sendYouTubeGestureCommand("CLOSE_TARGET");
       browserTarget = "";
       showMode("HOME");
     }
-
     return;
   }
 
   if (currentMode === "BROWSER") {
-
     if (gesture === "INDEX") {
       sendYouTubeGestureCommand("MOVE_UP");
-    }
-    else if (gesture === "TWO") {
+    } else if (gesture === "TWO") {
       sendYouTubeGestureCommand("MOVE_DOWN");
-    }
-    else if (gesture === "THREE") {
+    } else if (gesture === "THREE") {
       sendYouTubeGestureCommand("MOVE_LEFT");
-    }
-    else if (gesture === "FOUR") {
+    } else if (gesture === "FOUR") {
       sendYouTubeGestureCommand("MOVE_RIGHT");
-    }
-    else if (
+    } else if (
       gesture === "CONFIRM" &&
       browserTarget !== "EARTH"
     ) {
       sendYouTubeGestureCommand("SELECT");
-    }
-    else if (gesture === "FIST") {
+    } else if (gesture === "FIST") {
       sendYouTubeGestureCommand("CLOSE_TARGET");
       browserTarget = "";
       showMode("HOME");
     }
-
     return;
   }
 
   if (currentMode === "MUSIC") {
-
-    if (gesture === "THUMB") {
-      sendYouTubeGestureCommand("PREVIOUS");
-    }
-    else if (gesture === "PINKY") {
+    if (gesture === "TWO") {
       sendYouTubeGestureCommand("NEXT");
-    }
-    else if (gesture === "VOLUME_UP") {
+    } else if (gesture === "THUMB") {
+      sendYouTubeGestureCommand("PREVIOUS");
+    } else if (gesture === "VOLUME_UP") {
       sendYouTubeGestureCommand("VOLUME_UP");
-    }
-    else if (gesture === "VOLUME_DOWN") {
+    } else if (gesture === "VOLUME_DOWN") {
       sendYouTubeGestureCommand("VOLUME_DOWN");
-    }
-    else if (gesture === "OPEN_PALM") {
+    } else if (gesture === "OPEN_PALM") {
       sendYouTubeGestureCommand("TOGGLE_PLAY");
-    }
-    else if (gesture === "FIST") {
+    } else if (gesture === "FIST") {
       sendYouTubeGestureCommand("CLOSE_TARGET");
       showMode("HOME");
     }
-
     return;
   }
 
   if (currentMode === "PRESENTATION") {
-
     if (gesture === "INDEX") {
       presentationNext();
-    }
-    else if (gesture === "TWO") {
+    } else if (gesture === "TWO") {
       presentationPrevious();
-    }
-    else if (gesture === "CONFIRM") {
+    } else if (gesture === "CONFIRM") {
       presentationStart();
-    }
-    else if (gesture === "FIST") {
+    } else if (gesture === "FIST") {
       presentationExit();
       showMode("HOME");
     }
@@ -1143,7 +1035,6 @@ function sendPoseAction(gesture) {
 /* GOOGLE EARTH ZOOM */
 
 function handleEarthZoom(lm, now) {
-
   if (
     currentMode !== "BROWSER" ||
     browserTarget !== "EARTH"
@@ -1152,7 +1043,7 @@ function handleEarthZoom(lm, now) {
     return;
   }
 
-  const d = distance(lm[4], lm[8]);
+  const d = distance(lm[4],lm[8]);
 
   if (previousPinchDistance === null) {
     previousPinchDistance = d;
@@ -1170,22 +1061,20 @@ function handleEarthZoom(lm, now) {
     sendYouTubeGestureCommand("ZOOM_IN");
     zoomCooldown = now + 850;
     previousPinchDistance = d;
-  }
-  else if (change > 0.045) {
+  } else if (change > 0.045) {
     sendYouTubeGestureCommand("ZOOM_OUT");
     zoomCooldown = now + 850;
     previousPinchDistance = d;
   }
 }
 
-/* MEDIAPIPE RESULTS */
+/* MEDIAPIPE */
 
 function onResults(results) {
-
   canvas.width = cameraEl.videoWidth || 640;
   canvas.height = cameraEl.videoHeight || 480;
 
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
 
   const landmarks =
     results.multiHandLandmarks &&
@@ -1198,46 +1087,28 @@ function onResults(results) {
   }
 
   if (window.drawConnectors && window.HAND_CONNECTIONS) {
+    drawConnectors(ctx,landmarks,HAND_CONNECTIONS,{
+      color:"#35d5ff",
+      lineWidth:3
+    });
 
-    drawConnectors(
-      ctx,
-      landmarks,
-      HAND_CONNECTIONS,
-      {
-        color:"#35d5ff",
-        lineWidth:3
-      }
-    );
-
-    drawLandmarks(
-      ctx,
-      landmarks,
-      {
-        color:"#42e6a4",
-        lineWidth:1,
-        radius:3
-      }
-    );
+    drawLandmarks(ctx,landmarks,{
+      color:"#42e6a4",
+      lineWidth:1,
+      radius:3
+    });
   }
 
   const gesture = classify(landmarks);
-
-  gestureEl.textContent =
-    gesture.replaceAll("_"," ");
+  gestureEl.textContent = gesture.replaceAll("_"," ");
 
   const now = Date.now();
 
   if (gesture === "OPEN_PALM" && !enabled) {
-
     enabled = true;
-
-    stateEl.textContent =
-      currentMode + " - GESTURE ACTIVE";
-
+    stateEl.textContent = currentMode + " - GESTURE ACTIVE";
     resetTracking();
-
     say("Gesture controls activated. Release your hand and show a gesture.");
-
     return;
   }
 
@@ -1247,7 +1118,7 @@ function onResults(results) {
     currentMode === "BROWSER" &&
     browserTarget === "EARTH"
   ) {
-    handleEarthZoom(landmarks, now);
+    handleEarthZoom(landmarks,now);
   }
 
   if (gesture === "UNKNOWN") {
@@ -1273,22 +1144,17 @@ function onResults(results) {
 
   poseFired = true;
   lastAction = now;
-
   sendPoseAction(gesture);
 }
 
-/* CAMERA START */
+/* CAMERA */
 
 async function startCamera() {
-
   if (stream) return;
 
   try {
-
     if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error(
-        "Camera API unavailable. Use HTTPS and a supported browser."
-      );
+      throw new Error("Camera API unavailable. Use HTTPS and a supported browser.");
     }
 
     stream = await navigator.mediaDevices.getUserMedia({
@@ -1301,16 +1167,13 @@ async function startCamera() {
     });
 
     cameraEl.srcObject = stream;
-
     await cameraEl.play();
 
     cameraStatus.textContent = "CAMERA ACTIVE";
     stateEl.textContent = "CAMERA ACTIVE";
 
     if (!window.Hands || !window.Camera) {
-      throw new Error(
-        "MediaPipe did not load. Check your internet connection."
-      );
+      throw new Error("MediaPipe did not load. Check your internet connection.");
     }
 
     hands = new Hands({
@@ -1329,35 +1192,23 @@ async function startCamera() {
 
     camera = new Camera(cameraEl,{
       onFrame:async () => {
-        if (hands) {
-          await hands.send({image:cameraEl});
-        }
+        if (hands) await hands.send({image:cameraEl});
       },
       width:640,
       height:480
     });
 
     camera.start();
-
     say("Camera ready. Show an open palm to activate controls.");
 
   } catch(error) {
-
     console.error(error);
-
     stateEl.textContent = "CAMERA ERROR";
-
-    say(
-      "Camera access failed: " +
-      (error.message || "Check camera permission.")
-    );
+    say("Camera access failed: " + (error.message || "Check camera permission."));
   }
 }
 
-/* CAMERA STOP */
-
 function stopCamera() {
-
   if (camera) {
     camera.stop();
     camera = null;
@@ -1370,15 +1221,9 @@ function stopCamera() {
 
   hands = null;
   enabled = false;
-
   resetTracking();
 
-  ctx.clearRect(
-    0,
-    0,
-    canvas.width,
-    canvas.height
-  );
+  ctx.clearRect(0,0,canvas.width,canvas.height);
 
   cameraStatus.textContent = "CAMERA OFF";
   stateEl.textContent = "STOPPED";
@@ -1387,71 +1232,43 @@ function stopCamera() {
   say("Camera stopped.");
 }
 
-/* DEFAULT PRESENTATION */
+/* BUILT-IN PRESENTATION */
 
 function updateSlide() {
-
   const slide = slides[slideIndex];
 
-  document.getElementById("slideTitle").textContent =
-    slide.title;
-
-  document.getElementById("slideText").textContent =
-    slide.text;
-
+  document.getElementById("slideTitle").textContent = slide.title;
+  document.getElementById("slideText").textContent = slide.text;
   document.getElementById("slideNumber").textContent =
     `SLIDE ${slideIndex + 1} / ${slides.length}`;
 }
 
 function nextSlide() {
-
-  slideIndex = Math.min(
-    slides.length - 1,
-    slideIndex + 1
-  );
-
+  slideIndex = Math.min(slides.length - 1,slideIndex + 1);
   updateSlide();
 }
 
 function previousSlide() {
-
-  slideIndex = Math.max(
-    0,
-    slideIndex - 1
-  );
-
+  slideIndex = Math.max(0,slideIndex - 1);
   updateSlide();
 }
 
 function startPresentation() {
-
   slideIndex = 0;
   updateSlide();
-
   say("Default presentation started.");
 }
 
 /* BUTTON EVENTS */
 
-document.getElementById("start").addEventListener(
-  "click",
-  startCamera
-);
+document.getElementById("start").addEventListener("click",startCamera);
+document.getElementById("stop").addEventListener("click",stopCamera);
 
-document.getElementById("stop").addEventListener(
-  "click",
-  stopCamera
-);
-
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    resetTracking();
-  }
+document.addEventListener("visibilitychange",() => {
+  if (document.hidden) resetTracking();
 });
 
-/* INITIALISE */
-
-externalFrame.addEventListener("load", () => {
+externalFrame.addEventListener("load",() => {
   if (externalPresentationOpen) {
     say("The presentation frame loaded. Check whether the slides are visible.");
   }
@@ -1459,7 +1276,7 @@ externalFrame.addEventListener("load", () => {
 
 updateSlide();
 
-console.info("NEXUS AI V6.4 loaded.");
+console.info("NEXUS AI V6.5 loaded.");
 </script>
 
 </body>
