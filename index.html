@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V8.0</title>
+<title>NEXUS AI V9.0</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -12,217 +12,79 @@
 
 <style>
 :root {
-  --bg:#06101f;
-  --panel:#101f35;
-  --line:#1c668b;
-  --cyan:#35d5ff;
-  --green:#39f0b0;
-  --white:#eaf8ff;
+  --bg:#06101f;--panel:#101f35;--line:#1c668b;
+  --cyan:#35d5ff;--green:#39f0b0;--white:#eaf8ff;
   --muted:#8da9bd;
 }
-* {box-sizing:border-box}
-body {
-  margin:0;
-  background:radial-gradient(circle at top,#102b49,#06101f 65%);
-  color:var(--white);
-  font-family:Arial,sans-serif;
-  min-height:100vh;
+*{box-sizing:border-box}
+body{
+  margin:0;background:radial-gradient(circle at top,#102b49,#06101f 65%);
+  color:var(--white);font-family:Arial,sans-serif;min-height:100vh
 }
-header {
-  padding:18px 24px;
-  border-bottom:1px solid var(--line);
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:12px;
+header{
+  padding:18px 24px;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap
 }
-.logo {
-  color:var(--cyan);
-  font-size:27px;
-  font-weight:bold;
-  letter-spacing:4px;
+.logo{color:var(--cyan);font-size:27px;font-weight:bold;letter-spacing:4px}
+header small{color:var(--muted)}
+main{max-width:1500px;margin:auto;padding:22px}
+.layout{display:grid;grid-template-columns:minmax(300px,1fr) minmax(300px,1fr);gap:20px}
+.panel{
+  background:rgba(16,31,53,.94);border:1px solid var(--line);
+  border-radius:16px;padding:18px;box-shadow:0 0 22px #001c35;min-width:0
 }
-header small {color:var(--muted)}
-main {max-width:1500px;margin:auto;padding:22px}
-.layout {
-  display:grid;
-  grid-template-columns:minmax(300px,1fr) minmax(300px,1fr);
-  gap:20px;
+h2{color:var(--cyan);font-size:17px;letter-spacing:2px;margin-top:0}
+.cameraBox{
+  position:relative;width:100%;aspect-ratio:4/3;background:#020812;
+  border:1px solid #23678b;border-radius:12px;overflow:hidden
 }
-.panel {
-  background:rgba(16,31,53,.94);
-  border:1px solid var(--line);
-  border-radius:16px;
-  padding:18px;
-  box-shadow:0 0 22px #001c35;
-  min-width:0;
+#camera,#overlay{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  transform:scaleX(-1)
 }
-h2 {
-  color:var(--cyan);
-  font-size:17px;
-  letter-spacing:2px;
-  margin-top:0;
+#overlay{pointer-events:none}
+.status{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:13px 0;color:var(--green);font-size:13px}
+button{
+  background:#103b59;border:1px solid var(--cyan);color:white;
+  padding:12px 16px;border-radius:8px;cursor:pointer;font-weight:bold;margin:4px
 }
-.cameraBox {
-  position:relative;
-  width:100%;
-  aspect-ratio:4/3;
-  background:#020812;
-  border:1px solid #23678b;
-  border-radius:12px;
-  overflow:hidden;
+button:hover{background:#176087}
+.primary{background:#08749a}
+.danger{border-color:#ff7180;color:#ffb4bd}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.app{
+  min-height:105px;background:#0a2944;border:1px solid #245c7d;
+  border-radius:12px;padding:15px;cursor:pointer
 }
-#camera,#overlay {
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  transform:scaleX(-1);
+.app:hover{border-color:var(--cyan)}
+.app strong{display:block;color:var(--cyan);margin-bottom:8px}
+.app span{font-size:12px;color:var(--muted)}
+#message{min-height:42px;padding:12px;background:#071727;border-radius:8px;color:var(--green);margin-top:12px;font-size:13px}
+.modePanel{display:none}
+.modePanel.active{display:block}
+.gestureGuide{color:var(--muted);font-size:13px;line-height:1.8}
+.presentationControls{margin-top:12px;padding:12px;border:1px solid #245c7d;border-radius:10px;background:#071727}
+.presentationControls button{min-width:110px}
+input[type="url"]{
+  width:100%;padding:13px;margin:8px 0;border:1px solid var(--cyan);
+  border-radius:8px;background:#071727;color:white;font-size:14px
 }
-#overlay {pointer-events:none}
-.status {
-  display:flex;
-  justify-content:space-between;
-  gap:10px;
-  flex-wrap:wrap;
-  margin:13px 0;
-  color:var(--green);
-  font-size:13px;
-}
-button {
-  background:#103b59;
-  border:1px solid var(--cyan);
-  color:white;
-  padding:12px 16px;
-  border-radius:8px;
-  cursor:pointer;
-  font-weight:bold;
-  margin:4px;
-}
-button:hover {background:#176087}
-.primary {background:#08749a}
-.danger {border-color:#ff7180;color:#ffb4bd}
-.grid {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:10px;
-}
-.app {
-  min-height:105px;
-  background:#0a2944;
-  border:1px solid #245c7d;
-  border-radius:12px;
-  padding:15px;
-  cursor:pointer;
-}
-.app:hover {border-color:var(--cyan)}
-.app strong {
-  display:block;
-  color:var(--cyan);
-  margin-bottom:8px;
-}
-.app span {font-size:12px;color:var(--muted)}
-#message {
-  min-height:42px;
-  padding:12px;
-  background:#071727;
-  border-radius:8px;
-  color:var(--green);
-  margin-top:12px;
-  font-size:13px;
-}
-.modePanel {display:none}
-.modePanel.active {display:block}
-.videoList {
-  max-height:250px;
-  overflow:auto;
-  margin-top:12px;
-}
-.videoItem {
-  padding:10px;
-  border-bottom:1px solid #24445d;
-  font-size:13px;
-}
-.videoItem.selected {
-  background:#16445a;
-  border:1px solid var(--cyan);
-}
-.gestureGuide {
-  color:var(--muted);
-  font-size:13px;
-  line-height:1.8;
-}
-.presentationFrame {
-  width:100%;
-  height:520px;
-  border:1px solid var(--cyan);
-  border-radius:12px;
-  background:#071525;
-}
-.presentationControls {
-  margin-top:12px;
-  padding:12px;
-  border:1px solid #245c7d;
-  border-radius:10px;
-  background:#071727;
-}
-.presentationControls button {min-width:110px}
-input[type="url"] {
-  width:100%;
-  padding:13px;
-  margin:8px 0;
-  border:1px solid var(--cyan);
-  border-radius:8px;
-  background:#071727;
-  color:white;
-  font-size:14px;
-}
-.defaultSlide {
-  width:100%;
-  min-height:430px;
-  border:2px solid var(--cyan);
-  border-radius:14px;
+.defaultSlide{
+  width:100%;min-height:430px;border:2px solid var(--cyan);border-radius:14px;
   background:radial-gradient(circle at 50% 40%,#164a70,#071525 70%);
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  text-align:center;
-  padding:25px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:25px
 }
-.defaultSlide h1 {
-  color:var(--cyan);
-  font-size:clamp(32px,5vw,60px);
-  letter-spacing:6px;
-  margin:10px;
-}
-.defaultSlide h3 {color:var(--green);letter-spacing:3px}
-.defaultSlide p {color:#d6eaf7;font-size:17px;line-height:1.7}
-.observerStatus {
-  padding:12px;
-  border-radius:8px;
-  background:#071727;
-  color:var(--green);
-  font-size:13px;
-  line-height:1.6;
-  margin:10px 0;
-}
-.choice {
-  background:#0a2944;
-  border:1px solid #245c7d;
-  border-radius:12px;
-  padding:15px;
-  margin:10px 0;
-}
-.choice strong {color:var(--cyan);display:block;margin-bottom:6px}
-.choice p {color:var(--muted);font-size:13px}
-footer {text-align:center;color:var(--muted);padding:22px;font-size:12px}
-@media(max-width:800px) {
-  .layout {grid-template-columns:1fr}
-  .presentationFrame {height:400px}
-}
+.defaultSlide h1{color:var(--cyan);font-size:clamp(32px,5vw,60px);letter-spacing:6px;margin:10px}
+.defaultSlide h3{color:var(--green);letter-spacing:3px}
+.defaultSlide p{color:#d6eaf7;font-size:17px;line-height:1.7}
+.slideCount{color:var(--green);font-size:13px;margin-top:12px}
+.choice{background:#0a2944;border:1px solid #245c7d;border-radius:12px;padding:15px;margin:10px 0}
+.choice strong{color:var(--cyan);display:block;margin-bottom:6px}
+.choice p{color:var(--muted);font-size:13px}
+.observerStatus{padding:12px;border-radius:8px;background:#071727;color:var(--green);font-size:13px;line-height:1.6;margin:10px 0}
+footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}}
 </style>
 </head>
 
@@ -230,7 +92,7 @@ footer {text-align:center;color:var(--muted);padding:22px;font-size:12px}
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 8.0</small>
+    <small>GESTURE CONTROL INTERFACE 9.0</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -240,7 +102,6 @@ footer {text-align:center;color:var(--muted);padding:22px;font-size:12px}
 
 <section class="panel">
   <h2>CAMERA CONTROL CENTRE</h2>
-
   <div class="cameraBox">
     <video id="camera" autoplay playsinline muted></video>
     <canvas id="overlay"></canvas>
@@ -254,24 +115,20 @@ footer {text-align:center;color:var(--muted);padding:22px;font-size:12px}
   <button class="primary" id="start">START CAMERA</button>
   <button class="danger" id="stop">STOP CAMERA</button>
 
-  <div id="message">
-    Start the camera and show an open palm to activate controls.
-  </div>
+  <div id="message">Start the camera and show an open palm to activate controls.</div>
 
   <h2 style="margin-top:22px">GESTURE GUIDE</h2>
   <div class="gestureGuide">
-    Open palm — Activate controls<br>
-    Thumb + index pinch — Volume up<br>
-    Thumb + middle pinch — Volume down<br>
-    Index only — Selection up / Next slide<br>
-    Two fingers — Next video / Previous slide<br>
-    Three fingers — Selection left<br>
-    Four fingers — Selection right<br>
+    Open palm — Activate controls / Play-Pause<br>
+    Thumb + index pinch movement — Earth zoom<br>
+    Index only — Up / Next slide<br>
+    Two fingers — Down / Previous slide<br>
+    Three fingers — Left<br>
+    Four fingers — Right<br>
     OK sign — Select / Start<br>
     Thumb only — Previous video / Track<br>
-    Pinky only — Selection down<br>
-    Pinch movement — Earth zoom<br>
-    Fist — Exit presentation / Close target
+    Pinky only — Down<br>
+    Fist — Exit / Close target
   </div>
 </section>
 
@@ -280,45 +137,22 @@ footer {text-align:center;color:var(--muted);padding:22px;font-size:12px}
 
   <div id="homePanel" class="modePanel active">
     <div class="grid">
-      <div class="app" onclick="openMode('YOUTUBE')">
-        <strong>YOUTUBE</strong>
-        <span>Browse and control videos</span>
-      </div>
-      <div class="app" onclick="openMode('MUSIC')">
-        <strong>MUSIC MODE</strong>
-        <span>Control your music playlist</span>
-      </div>
-      <div class="app" onclick="openMode('PRESENTATION')">
-        <strong>PRESENTATION</strong>
-        <span>Default Slide and Link Observer</span>
-      </div>
-      <div class="app" onclick="openBrowser('OPEN_GOOGLE','GOOGLE')">
-        <strong>GOOGLE</strong>
-        <span>Navigate search results</span>
-      </div>
-      <div class="app" onclick="openBrowser('OPEN_CANVA','CANVA')">
-        <strong>CANVA</strong>
-        <span>Navigate designs and templates</span>
-      </div>
-      <div class="app" onclick="openBrowser('OPEN_EARTH','EARTH')">
-        <strong>GOOGLE EARTH</strong>
-        <span>Explore the 3D globe</span>
-      </div>
+      <div class="app" onclick="openMode('YOUTUBE')"><strong>YOUTUBE</strong><span>Browse and control videos</span></div>
+      <div class="app" onclick="openMode('MUSIC')"><strong>MUSIC MODE</strong><span>Control your music playlist</span></div>
+      <div class="app" onclick="openMode('PRESENTATION')"><strong>PRESENTATION</strong><span>Default Slide and Link Observer</span></div>
+      <div class="app" onclick="openBrowser('OPEN_GOOGLE','GOOGLE')"><strong>GOOGLE</strong><span>Navigate search results</span></div>
+      <div class="app" onclick="openBrowser('OPEN_CANVA','CANVA')"><strong>CANVA</strong><span>Navigate designs and templates</span></div>
+      <div class="app" onclick="openBrowser('OPEN_EARTH','EARTH')"><strong>GOOGLE EARTH</strong><span>Explore your 3D Earth location</span></div>
     </div>
   </div>
 
   <div id="youtubePanel" class="modePanel">
     <h2>YOUTUBE GESTURE MODE</h2>
     <p class="gestureGuide">
-      Index — Move selection up<br>
-      Pinky — Move selection down<br>
-      Three fingers — Move left<br>
-      Four fingers — Move right<br>
-      Two fingers — Next video<br>
-      Thumb — Previous video<br>
-      Pinch gestures — Volume control<br>
-      Open palm — Play/Pause<br>
-      OK sign — Select video
+      Index — Up | Pinky — Down<br>
+      Three — Left | Four — Right<br>
+      Two — Next video | Thumb — Previous video<br>
+      Open palm — Play/Pause | OK — Select
     </p>
     <button onclick="sendYouTubeGestureCommand('LIST')">REFRESH VIDEO LIST</button>
     <button onclick="sendYouTubeGestureCommand('TOGGLE_PLAY')">PLAY / PAUSE</button>
@@ -329,7 +163,6 @@ footer {text-align:center;color:var(--muted);padding:22px;font-size:12px}
     <button onclick="sendYouTubeGestureCommand('NEXT')">NEXT VIDEO</button>
     <button onclick="sendYouTubeGestureCommand('PREVIOUS')">PREVIOUS VIDEO</button>
     <button onclick="closeTargetAndHome()" class="danger">CLOSE YOUTUBE</button>
-    <div id="videoList" class="videoList">Open YouTube to find videos.</div>
     <button onclick="goHome()">NEXUS HOME</button>
   </div>
 
@@ -354,17 +187,11 @@ footer {text-align:center;color:var(--muted);padding:22px;font-size:12px}
 
   <div id="browserPanel" class="modePanel">
     <h2 id="browserTitle">BROWSER MODE</h2>
-    <p class="gestureGuide" id="browserGuide">
-      Index — Up | Two fingers — Down<br>
-      Three fingers — Left | Four fingers — Right<br>
-      OK sign — Select item
-    </p>
+    <p class="gestureGuide" id="browserGuide"></p>
     <button onclick="sendYouTubeGestureCommand('MOVE_LEFT')">MOVE LEFT</button>
     <button onclick="sendYouTubeGestureCommand('MOVE_RIGHT')">MOVE RIGHT</button>
     <button onclick="sendYouTubeGestureCommand('MOVE_UP')">MOVE UP</button>
     <button onclick="sendYouTubeGestureCommand('MOVE_DOWN')">MOVE DOWN</button>
-    <button onclick="sendYouTubeGestureCommand('SCROLL_UP')">SCROLL UP</button>
-    <button onclick="sendYouTubeGestureCommand('SCROLL_DOWN')">SCROLL DOWN</button>
     <button onclick="sendYouTubeGestureCommand('ZOOM_IN')">ZOOM IN</button>
     <button onclick="sendYouTubeGestureCommand('ZOOM_OUT')">ZOOM OUT</button>
     <button onclick="sendYouTubeGestureCommand('SELECT')">SELECT</button>
@@ -374,57 +201,37 @@ footer {text-align:center;color:var(--muted);padding:22px;font-size:12px}
 
   <div id="presentationPanel" class="modePanel">
     <h2>PRESENTATION MODE</h2>
-
     <div class="gestureGuide">
-      Index only — Next slide<br>
+      Index — Next slide<br>
       Two fingers — Previous slide<br>
-      OK sign — Start / Load presentation<br>
-      Fist — Exit presentation
+      OK sign — Start<br>
+      Fist — Exit
     </div>
 
     <div class="choice">
-      <strong>OPTION 1 — DEFAULT SLIDE</strong>
-      <p>Open the built-in NEXUS AI default presentation slide.</p>
-      <button class="primary" onclick="showDefaultSlide()">OPEN DEFAULT SLIDE</button>
+      <strong>OPTION 1 — DEFAULT SLIDES</strong>
+      <p>Use the built-in five-slide NEXUS AI presentation.</p>
+      <button class="primary" onclick="showDefaultSlide()">OPEN DEFAULT SLIDES</button>
     </div>
 
     <div class="choice">
       <strong>OPTION 2 — LINK OBSERVER</strong>
-      <p>Paste a presentation link. Google Slides links are converted to embed links where possible.</p>
-      <input id="presentationLink" type="url" placeholder="Paste any HTTPS presentation link here">
-      <button class="primary" onclick="loadPresentation()">LOAD PRESENTATION</button>
-      <button onclick="openPresentationNewTab()">OPEN IN NEW TAB</button>
-      <div id="presentationStatus" class="observerStatus">
-        Waiting for a presentation link.
-      </div>
+      <p>Paste an HTTPS presentation link. It opens beside NEXUS for gesture control where supported.</p>
+      <input id="presentationLink" type="url" placeholder="Paste an HTTPS presentation link">
+      <button class="primary" onclick="loadPresentation()">OPEN PRESENTATION LINK</button>
+      <div id="presentationStatus" class="observerStatus">Waiting for a presentation link.</div>
     </div>
 
     <div id="defaultSlide" class="defaultSlide">
-      <h3>NEXUS AI PRESENTATION</h3>
-      <h1>NEXUS AI</h1>
-      <p>BEYOND TOUCH. BEYOND LIMITS.</p>
-      <p>Gesture-Based Control Interface</p>
-      <p>Control your digital world using hand gestures.</p>
+      <h3 id="slideKicker">NEXUS AI PRESENTATION</h3>
+      <h1 id="slideTitle">NEXUS AI</h1>
+      <p id="slideSubtitle">BEYOND TOUCH. BEYOND LIMITS.</p>
+      <p id="slideBody">Control your digital world using hand gestures.</p>
+      <div class="slideCount" id="slideCount">SLIDE 1 / 5</div>
     </div>
-
-    <iframe
-      id="presentationFrame"
-      class="presentationFrame"
-      title="NEXUS AI Link Observer"
-      allowfullscreen
-      allow="fullscreen; autoplay"
-      referrerpolicy="strict-origin-when-cross-origin"
-      style="display:none">
-    </iframe>
 
     <div class="presentationControls">
       <h2>PRESENTATION CONTROLS</h2>
-      <p class="gestureGuide">
-        Index — Next<br>
-        Two fingers — Previous<br>
-        OK sign — Start<br>
-        Fist — Exit
-      </p>
       <button onclick="presentationPrevious()">PREVIOUS</button>
       <button onclick="presentationNext()">NEXT</button>
       <button onclick="presentationStart()">START</button>
@@ -437,12 +244,11 @@ footer {text-align:center;color:var(--muted);padding:22px;font-size:12px}
 </div>
 </main>
 
-<footer>NEXUS AI V8.0 | GESTURE-BASED CONTROL INTERFACE</footer>
+<footer>NEXUS AI V9.0 | GESTURE-BASED CONTROL INTERFACE</footer>
 
 <script>
 "use strict";
 
-/* ELEMENTS */
 const cameraEl = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
 const ctx = canvas.getContext("2d");
@@ -450,11 +256,47 @@ const stateEl = document.getElementById("state");
 const gestureEl = document.getElementById("gesture");
 const cameraStatus = document.getElementById("cameraStatus");
 const messageEl = document.getElementById("message");
-const presentationFrame = document.getElementById("presentationFrame");
-const presentationLink = document.getElementById("presentationLink");
 const defaultSlide = document.getElementById("defaultSlide");
 
-/* STATE */
+const EARTH_URL =
+"https://earth.google.com/web/@-82.61591024,49.65614886,-25264.55067659a,54314753.49065782d,35y,-0h,0t,0r/data=CgRCAggBOgMKATBCAggA";
+
+const MUSIC_PLAYLIST =
+"https://www.youtube.com/playlist?list=PLVo2spxeidmNuClFRFMQzG0TYoacAazKr&index=1";
+
+const slides = [
+  {
+    kicker:"NEXUS AI PRESENTATION",
+    title:"NEXUS AI",
+    subtitle:"BEYOND TOUCH. BEYOND LIMITS.",
+    body:"Control your digital world using hand gestures."
+  },
+  {
+    kicker:"INTRODUCTION",
+    title:"WHAT IS NEXUS?",
+    subtitle:"A GESTURE-BASED INTERFACE",
+    body:"NEXUS AI uses a camera and hand tracking to control supported websites without relying on a mouse."
+  },
+  {
+    kicker:"HOW IT WORKS",
+    title:"HAND TRACKING",
+    subtitle:"CAMERA + AI + GESTURES",
+    body:"The camera captures hand movements. MediaPipe detects hand landmarks, and NEXUS maps recognised gestures to commands."
+  },
+  {
+    kicker:"FEATURES",
+    title:"ONE HAND. MANY CONTROLS.",
+    subtitle:"YOUTUBE • MUSIC • EARTH • WEB",
+    body:"Navigate supported pages, control media, explore Google Earth and move through presentations using gestures."
+  },
+  {
+    kicker:"THE FUTURE",
+    title:"BEYOND TOUCH",
+    subtitle:"A NEW WAY TO INTERACT",
+    body:"NEXUS AI demonstrates how natural hand movements can make digital interaction more accessible and intuitive."
+  }
+];
+
 let stream = null;
 let hands = null;
 let camera = null;
@@ -467,11 +309,9 @@ let poseFired = false;
 let lastAction = 0;
 let previousPinchDistance = null;
 let zoomCooldown = 0;
+let slideIndex = 0;
 let presentationType = "DEFAULT";
 let cameraStarting = false;
-
-const MUSIC_PLAYLIST =
-"https://www.youtube.com/playlist?list=PLVo2spxeidmNuClFRFMQzG0TYoacAazKr&index=1";
 
 function say(message) {
   messageEl.textContent = message;
@@ -484,7 +324,6 @@ function resetTracking() {
   previousPinchDistance = null;
 }
 
-/* EXTENSION COMMUNICATION */
 function sendYouTubeGestureCommand(command, value) {
   window.postMessage({
     source:"NEXUS_AI",
@@ -495,23 +334,17 @@ function sendYouTubeGestureCommand(command, value) {
 }
 
 window.addEventListener("message", event => {
-  if (event.source !== window ||
-      event.origin !== window.location.origin) return;
+  if (event.source !== window || event.origin !== window.location.origin) return;
 
   const data = event.data;
-
   if (!data || data.source !== "NEXUS_EXTENSION" ||
       data.type !== "NEXUS_COMMAND_RESULT") return;
 
   const response = data.response || {};
-
   if (response.message) say(response.message);
-  if (response.error || data.error) {
-    say(response.error || data.error);
-  }
+  if (response.error || data.error) say(response.error || data.error);
 });
 
-/* MODE MANAGEMENT */
 function showMode(mode) {
   currentMode = mode;
 
@@ -527,13 +360,8 @@ function showMode(mode) {
     BROWSER:"browserPanel"
   };
 
-  const panel = document.getElementById(ids[mode] || "homePanel");
-
-  if (panel) panel.classList.add("active");
-
-  stateEl.textContent =
-    mode + (enabled ? " - GESTURE ACTIVE" : " MODE");
-
+  document.getElementById(ids[mode] || "homePanel").classList.add("active");
+  stateEl.textContent = mode + (enabled ? " - GESTURE ACTIVE" : " MODE");
   resetTracking();
 }
 
@@ -548,7 +376,6 @@ function goHome() {
   if (["YOUTUBE","MUSIC","BROWSER"].includes(currentMode)) {
     sendYouTubeGestureCommand("CLOSE_TARGET");
   }
-
   browserTarget = "";
   showMode("HOME");
   say("Returned to NEXUS home.");
@@ -560,14 +387,10 @@ function openMode(mode) {
   if (mode === "YOUTUBE") {
     sendYouTubeGestureCommand("OPEN_YOUTUBE");
     say("Opening YouTube.");
-  }
-
-  if (mode === "MUSIC") {
+  } else if (mode === "MUSIC") {
     openMusicPlaylist();
-  }
-
-  if (mode === "PRESENTATION") {
-    say("Choose Default Slide or Link Observer.");
+  } else if (mode === "PRESENTATION") {
+    say("Choose Default Slides or Link Observer.");
   }
 }
 
@@ -581,97 +404,98 @@ function openBrowser(command, mode) {
   browserTarget = mode;
   showMode("BROWSER");
 
-  document.getElementById("browserTitle").textContent =
-    mode + " GESTURE MODE";
+  document.getElementById("browserTitle").textContent = mode + " GESTURE MODE";
 
-  const guide = document.getElementById("browserGuide");
+  document.getElementById("browserGuide").textContent =
+    mode === "EARTH"
+      ? "Index — Pan up | Two fingers — Pan down | Three — Pan left | Four — Pan right | Pinch closer — Zoom in | Spread — Zoom out"
+      : "Index — Up | Two fingers — Down | Three — Left | Four — Right | OK sign — Select";
 
   if (mode === "EARTH") {
-    guide.textContent =
-      "Index — Pan up | Two fingers — Pan down | Three fingers — Pan left | Four fingers — Pan right | Pinch closer — Zoom in | Spread — Zoom out";
+    sendYouTubeGestureCommand("OPEN_EARTH", EARTH_URL);
   } else {
-    guide.textContent =
-      "Index — Selection up | Two fingers — Selection down | Three fingers — Selection left | Four fingers — Selection right | OK sign — Select item";
+    sendYouTubeGestureCommand(command);
   }
 
-  sendYouTubeGestureCommand(command);
   say("Opening " + mode + ".");
 }
 
-/* PRESENTATION */
+/* BUILT-IN MULTI-SLIDE PRESENTATION */
+function renderSlide() {
+  const slide = slides[slideIndex];
+
+  document.getElementById("slideKicker").textContent = slide.kicker;
+  document.getElementById("slideTitle").textContent = slide.title;
+  document.getElementById("slideSubtitle").textContent = slide.subtitle;
+  document.getElementById("slideBody").textContent = slide.body;
+  document.getElementById("slideCount").textContent =
+    "SLIDE " + (slideIndex + 1) + " / " + slides.length;
+}
+
 function showDefaultSlide() {
   presentationType = "DEFAULT";
-  presentationFrame.src = "about:blank";
-  presentationFrame.style.display = "none";
+  slideIndex = 0;
+  renderSlide();
   defaultSlide.style.display = "flex";
-
   document.getElementById("presentationStatus").textContent =
-    "Default NEXUS slide is active.";
-
-  say("Default NEXUS presentation slide opened.");
+    "Built-in NEXUS presentation is ready.";
+  say("Default presentation opened.");
 }
 
-function hideDefaultSlide() {
-  defaultSlide.style.display = "none";
+function presentationNext() {
+  if (presentationType === "DEFAULT") {
+    slideIndex = (slideIndex + 1) % slides.length;
+    renderSlide();
+    say("Next slide: " + (slideIndex + 1));
+  } else {
+    sendYouTubeGestureCommand("PRESENTATION_NEXT");
+    say("Next slide command sent.");
+  }
 }
 
-function getPresentationEmbedURL(rawURL) {
-  const parsed = new URL(rawURL);
+function presentationPrevious() {
+  if (presentationType === "DEFAULT") {
+    slideIndex = (slideIndex - 1 + slides.length) % slides.length;
+    renderSlide();
+    say("Previous slide: " + (slideIndex + 1));
+  } else {
+    sendYouTubeGestureCommand("PRESENTATION_PREVIOUS");
+    say("Previous slide command sent.");
+  }
+}
 
-  if (parsed.protocol !== "https:") {
-    throw new Error("Only HTTPS presentation links are supported.");
+function presentationStart() {
+  if (presentationType === "DEFAULT") {
+    slideIndex = 0;
+    renderSlide();
+    say("Presentation started.");
+  } else {
+    sendYouTubeGestureCommand("PRESENTATION_START");
+    say("Presentation start command sent.");
+  }
+}
+
+function presentationExit() {
+  if (presentationType === "LINK") {
+    sendYouTubeGestureCommand("PRESENTATION_EXIT");
+    sendYouTubeGestureCommand("CLOSE_TARGET");
   }
 
-  if (parsed.hostname === "docs.google.com" &&
-      parsed.pathname.includes("/presentation/")) {
-    parsed.pathname = parsed.pathname.replace(/\/pub\/?$/, "/pubembed");
-    parsed.pathname = parsed.pathname.replace(/\/edit\/?$/, "/embed");
-    parsed.searchParams.set("start", "false");
+  presentationType = "DEFAULT";
+  slideIndex = 0;
+  renderSlide();
+  showMode("HOME");
+  say("Presentation exited.");
+}
 
-    if (!parsed.searchParams.has("loop")) {
-      parsed.searchParams.set("loop", "false");
-    }
-
-    if (!parsed.searchParams.has("delayms")) {
-      parsed.searchParams.set("delayms", "3000");
-    }
+function presentationFullscreen() {
+  if (defaultSlide.requestFullscreen) {
+    defaultSlide.requestFullscreen().catch(() => say("Fullscreen unavailable."));
   }
-
-  return parsed.href;
 }
 
 function loadPresentation() {
-  const rawURL = presentationLink.value.trim();
-
-  if (!rawURL) {
-    say("Paste a presentation link first.");
-    return;
-  }
-
-  let embedURL;
-
-  try {
-    embedURL = getPresentationEmbedURL(rawURL);
-  } catch(error) {
-    document.getElementById("presentationStatus").textContent =
-      error.message;
-    say(error.message);
-    return;
-  }
-
-  presentationType = "LINK";
-  hideDefaultSlide();
-  presentationFrame.style.display = "block";
-  presentationFrame.src = embedURL;
-
-  document.getElementById("presentationStatus").textContent =
-    "Link Observer is loading. Some websites block embedding. Use OPEN IN NEW TAB if necessary.";
-
-  say("Presentation link sent to Link Observer.");
-}
-
-function openPresentationNewTab() {
-  const rawURL = presentationLink.value.trim();
+  const rawURL = document.getElementById("presentationLink").value.trim();
 
   if (!rawURL) {
     say("Paste a presentation link first.");
@@ -680,74 +504,21 @@ function openPresentationNewTab() {
 
   try {
     const url = new URL(rawURL);
+    if (url.protocol !== "https:") throw new Error("Only HTTPS links are supported.");
 
-    if (url.protocol !== "https:") {
-      throw new Error("Use an HTTPS presentation link.");
-    }
-
+    presentationType = "LINK";
     sendYouTubeGestureCommand("OPEN_PRESENTATION", url.href);
+
+    document.getElementById("presentationStatus").textContent =
+      "Presentation opened in the target window. Gesture support depends on the website.";
+
     say("Opening presentation beside NEXUS.");
-  } catch(error) {
-    say(error.message || "Please enter a valid presentation link.");
+  } catch (error) {
+    say(error.message || "Invalid presentation link.");
   }
 }
 
-function sendPresentationCommand(command) {
-  if (presentationType === "DEFAULT") {
-    say("The built-in default slide has no additional slides.");
-    return;
-  }
-
-  sendYouTubeGestureCommand(command);
-}
-
-function presentationNext() {
-  sendPresentationCommand("PRESENTATION_NEXT");
-}
-
-function presentationPrevious() {
-  sendPresentationCommand("PRESENTATION_PREVIOUS");
-}
-
-function presentationStart() {
-  if (presentationType === "DEFAULT") {
-    showDefaultSlide();
-  } else {
-    sendPresentationCommand("PRESENTATION_START");
-  }
-}
-
-function presentationExit() {
-  if (presentationType === "LINK") {
-    sendYouTubeGestureCommand("PRESENTATION_EXIT");
-  }
-
-  presentationFrame.src = "about:blank";
-  presentationFrame.style.display = "none";
-  defaultSlide.style.display = "flex";
-  presentationType = "DEFAULT";
-  showMode("HOME");
-  say("Presentation closed.");
-}
-
-function presentationFullscreen() {
-  const activeElement =
-    presentationType === "LINK" ? presentationFrame : defaultSlide;
-
-  if (presentationType === "LINK" &&
-      presentationFrame.style.display === "none") {
-    say("Load a presentation first.");
-    return;
-  }
-
-  if (activeElement.requestFullscreen) {
-    activeElement.requestFullscreen().catch(() => {
-      say("Fullscreen is unavailable.");
-    });
-  }
-}
-
-/* GESTURE RECOGNITION */
+/* HAND GESTURE RECOGNITION */
 function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
@@ -755,15 +526,15 @@ function distance(a, b) {
 function classify(lm) {
   const handSize = Math.max(distance(lm[5], lm[17]), 0.001);
 
-  function isExtended(tip, pip) {
+  function extended(tip, pip) {
     return distance(lm[tip], lm[0]) >
       distance(lm[pip], lm[0]) + handSize * 0.10;
   }
 
-  const index = isExtended(8, 6);
-  const middle = isExtended(12, 10);
-  const ring = isExtended(16, 14);
-  const pinky = isExtended(20, 18);
+  const index = extended(8, 6);
+  const middle = extended(12, 10);
+  const ring = extended(16, 14);
+  const pinky = extended(20, 18);
 
   const thumbExtended =
     distance(lm[4], lm[0]) >
@@ -777,14 +548,11 @@ function classify(lm) {
     return "INDEX";
   }
 
-  if (!index && middle && !ring && !pinky &&
-      thumbMiddle < 0.22) {
+  if (!index && middle && !ring && !pinky && thumbMiddle < 0.22) {
     return "VOLUME_DOWN";
   }
 
-  if (thumbIndex < 0.32 && middle && ring && pinky) {
-    return "CONFIRM";
-  }
+  if (thumbIndex < 0.32 && middle && ring && pinky) return "CONFIRM";
 
   if (index && middle && !ring && !pinky) return "TWO";
   if (index && middle && ring && !pinky) return "THREE";
@@ -798,7 +566,6 @@ function classify(lm) {
   return "UNKNOWN";
 }
 
-/* GESTURE ACTIONS */
 function sendPoseAction(gesture) {
   if (currentMode === "HOME") {
     if (gesture === "TWO") openMode("YOUTUBE");
@@ -812,37 +579,26 @@ function sendPoseAction(gesture) {
 
   if (currentMode === "YOUTUBE") {
     const commands = {
-      INDEX:"MOVE_UP",
-      PINKY:"MOVE_DOWN",
-      THREE:"MOVE_LEFT",
-      FOUR:"MOVE_RIGHT",
-      TWO:"NEXT",
-      THUMB:"PREVIOUS",
-      VOLUME_UP:"VOLUME_UP",
-      VOLUME_DOWN:"VOLUME_DOWN",
-      OPEN_PALM:"TOGGLE_PLAY",
-      CONFIRM:"SELECT"
+      INDEX:"MOVE_UP", PINKY:"MOVE_DOWN",
+      THREE:"MOVE_LEFT", FOUR:"MOVE_RIGHT",
+      TWO:"NEXT", THUMB:"PREVIOUS",
+      VOLUME_UP:"VOLUME_UP", VOLUME_DOWN:"VOLUME_DOWN",
+      OPEN_PALM:"TOGGLE_PLAY", CONFIRM:"SELECT"
     };
 
-    if (commands[gesture]) {
-      sendYouTubeGestureCommand(commands[gesture]);
-    } else if (gesture === "FIST") {
-      closeTargetAndHome();
-    }
+    if (commands[gesture]) sendYouTubeGestureCommand(commands[gesture]);
+    else if (gesture === "FIST") closeTargetAndHome();
     return;
   }
 
   if (currentMode === "BROWSER") {
     const commands = {
-      INDEX:"MOVE_UP",
-      TWO:"MOVE_DOWN",
-      THREE:"MOVE_LEFT",
-      FOUR:"MOVE_RIGHT"
+      INDEX:"MOVE_UP", TWO:"MOVE_DOWN",
+      THREE:"MOVE_LEFT", FOUR:"MOVE_RIGHT"
     };
 
-    if (commands[gesture]) {
-      sendYouTubeGestureCommand(commands[gesture]);
-    } else if (gesture === "CONFIRM" && browserTarget !== "EARTH") {
+    if (commands[gesture]) sendYouTubeGestureCommand(commands[gesture]);
+    else if (gesture === "CONFIRM" && browserTarget !== "EARTH") {
       sendYouTubeGestureCommand("SELECT");
     } else if (gesture === "FIST") {
       closeTargetAndHome();
@@ -852,18 +608,13 @@ function sendPoseAction(gesture) {
 
   if (currentMode === "MUSIC") {
     const commands = {
-      TWO:"NEXT",
-      THUMB:"PREVIOUS",
-      VOLUME_UP:"VOLUME_UP",
-      VOLUME_DOWN:"VOLUME_DOWN",
+      TWO:"NEXT", THUMB:"PREVIOUS",
+      VOLUME_UP:"VOLUME_UP", VOLUME_DOWN:"VOLUME_DOWN",
       OPEN_PALM:"TOGGLE_PLAY"
     };
 
-    if (commands[gesture]) {
-      sendYouTubeGestureCommand(commands[gesture]);
-    } else if (gesture === "FIST") {
-      closeTargetAndHome();
-    }
+    if (commands[gesture]) sendYouTubeGestureCommand(commands[gesture]);
+    else if (gesture === "FIST") closeTargetAndHome();
     return;
   }
 
@@ -875,7 +626,7 @@ function sendPoseAction(gesture) {
   }
 }
 
-/* GOOGLE EARTH ZOOM */
+/* EARTH PINCH ZOOM */
 function handleEarthZoom(lm, now) {
   if (currentMode !== "BROWSER" || browserTarget !== "EARTH") {
     previousPinchDistance = null;
@@ -896,47 +647,41 @@ function handleEarthZoom(lm, now) {
 
   const change = d - previousPinchDistance;
 
-  if (change < -0.045) {
+  if (change < -0.025) {
     sendYouTubeGestureCommand("ZOOM_IN");
-    zoomCooldown = now + 850;
+    zoomCooldown = now + 700;
     previousPinchDistance = d;
-  } else if (change > 0.045) {
+  } else if (change > 0.025) {
     sendYouTubeGestureCommand("ZOOM_OUT");
-    zoomCooldown = now + 850;
+    zoomCooldown = now + 700;
     previousPinchDistance = d;
   }
 }
 
-/* MEDIAPIPE */
+/* MEDIAPIPE RESULTS */
 function onResults(results) {
   canvas.width = cameraEl.videoWidth || 640;
   canvas.height = cameraEl.videoHeight || 480;
-
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const landmarks =
-    results.multiHandLandmarks && results.multiHandLandmarks[0];
+  const lm = results.multiHandLandmarks?.[0];
 
-  if (!landmarks) {
+  if (!lm) {
     gestureEl.textContent = "NO HAND DETECTED";
     resetTracking();
     return;
   }
 
   if (window.drawConnectors && window.HAND_CONNECTIONS) {
-    drawConnectors(ctx, landmarks, HAND_CONNECTIONS, {
-      color:"#35d5ff",
-      lineWidth:3
+    drawConnectors(ctx, lm, HAND_CONNECTIONS, {
+      color:"#35d5ff", lineWidth:3
     });
-
-    drawLandmarks(ctx, landmarks, {
-      color:"#42e6a4",
-      lineWidth:1,
-      radius:3
+    drawLandmarks(ctx, lm, {
+      color:"#42e6a4", lineWidth:1, radius:3
     });
   }
 
-  const gesture = classify(landmarks);
+  const gesture = classify(lm);
   gestureEl.textContent = gesture.replaceAll("_", " ");
 
   const now = Date.now();
@@ -952,7 +697,7 @@ function onResults(results) {
   if (!enabled) return;
 
   if (currentMode === "BROWSER" && browserTarget === "EARTH") {
-    handleEarthZoom(landmarks, now);
+    handleEarthZoom(lm, now);
   }
 
   if (gesture === "UNKNOWN") {
@@ -968,8 +713,7 @@ function onResults(results) {
     return;
   }
 
-  if (poseFired || now - poseSince < 500 ||
-      now - lastAction < 700) return;
+  if (poseFired || now - poseSince < 500 || now - lastAction < 700) return;
 
   poseFired = true;
   lastAction = now;
@@ -979,14 +723,12 @@ function onResults(results) {
 /* CAMERA */
 async function startCamera() {
   if (stream || cameraStarting) return;
-
   cameraStarting = true;
 
   try {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error("Camera API unavailable. Use HTTPS and a supported browser.");
     }
-
     if (!window.Hands || !window.Camera) {
       throw new Error("MediaPipe did not load. Check your internet connection.");
     }
@@ -999,12 +741,8 @@ async function startCamera() {
     cameraEl.srcObject = stream;
     await cameraEl.play();
 
-    cameraStatus.textContent = "CAMERA ACTIVE";
-    stateEl.textContent = "CAMERA ACTIVE";
-
     hands = new Hands({
-      locateFile:file =>
-        `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+      locateFile:file => "https://cdn.jsdelivr.net/npm/@mediapipe/hands/" + file
     });
 
     hands.setOptions({
@@ -1018,7 +756,7 @@ async function startCamera() {
 
     camera = new Camera(cameraEl, {
       onFrame:async () => {
-        if (hands && enabled !== null) {
+        if (hands && cameraEl.readyState >= 2) {
           await hands.send({image:cameraEl});
         }
       },
@@ -1028,18 +766,17 @@ async function startCamera() {
 
     await camera.start();
 
+    cameraStatus.textContent = "CAMERA ACTIVE";
+    stateEl.textContent = "CAMERA ACTIVE";
     say("Camera ready. Show an open palm to activate controls.");
 
   } catch(error) {
     console.error(error);
     stateEl.textContent = "CAMERA ERROR";
-    say("Camera access failed: " + (error.message || "Check camera permission."));
+    say("Camera access failed: " + error.message);
 
-    if (stream) {
-      stream.getTracks().forEach(track => track.stop());
-      stream = null;
-    }
-
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
     cameraEl.srcObject = null;
     cameraStatus.textContent = "CAMERA OFF";
   } finally {
@@ -1061,18 +798,15 @@ function stopCamera() {
   hands = null;
   enabled = false;
   cameraEl.srcObject = null;
-
   resetTracking();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   cameraStatus.textContent = "CAMERA OFF";
   stateEl.textContent = "STOPPED";
   gestureEl.textContent = "CAMERA STOPPED";
-
   say("Camera stopped.");
 }
 
-/* BUTTONS */
 document.getElementById("start").addEventListener("click", startCamera);
 document.getElementById("stop").addEventListener("click", stopCamera);
 
@@ -1080,7 +814,8 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) resetTracking();
 });
 
-console.info("NEXUS AI V8.0 loaded.");
+renderSlide();
+console.info("NEXUS AI V9.0 loaded.");
 </script>
 </body>
 </html>
