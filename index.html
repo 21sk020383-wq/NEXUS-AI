@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V7.1</title>
+<title>NEXUS AI V8.0</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -184,8 +184,7 @@ input[type="url"] {
   min-height:430px;
   border:2px solid var(--cyan);
   border-radius:14px;
-  background:
-    radial-gradient(circle at 50% 40%,#164a70,#071525 70%);
+  background:radial-gradient(circle at 50% 40%,#164a70,#071525 70%);
   display:flex;
   flex-direction:column;
   align-items:center;
@@ -199,15 +198,8 @@ input[type="url"] {
   letter-spacing:6px;
   margin:10px;
 }
-.defaultSlide h3 {
-  color:var(--green);
-  letter-spacing:3px;
-}
-.defaultSlide p {
-  color:#d6eaf7;
-  font-size:17px;
-  line-height:1.7;
-}
+.defaultSlide h3 {color:var(--green);letter-spacing:3px}
+.defaultSlide p {color:#d6eaf7;font-size:17px;line-height:1.7}
 .observerStatus {
   padding:12px;
   border-radius:8px;
@@ -224,21 +216,9 @@ input[type="url"] {
   padding:15px;
   margin:10px 0;
 }
-.choice strong {
-  color:var(--cyan);
-  display:block;
-  margin-bottom:6px;
-}
-.choice p {
-  color:var(--muted);
-  font-size:13px;
-}
-footer {
-  text-align:center;
-  color:var(--muted);
-  padding:22px;
-  font-size:12px;
-}
+.choice strong {color:var(--cyan);display:block;margin-bottom:6px}
+.choice p {color:var(--muted);font-size:13px}
+footer {text-align:center;color:var(--muted);padding:22px;font-size:12px}
 @media(max-width:800px) {
   .layout {grid-template-columns:1fr}
   .presentationFrame {height:400px}
@@ -250,7 +230,7 @@ footer {
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 7.1</small>
+    <small>GESTURE CONTROL INTERFACE 8.0</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -286,8 +266,8 @@ footer {
     Index only — Selection up / Next slide<br>
     Two fingers — Next video / Previous slide<br>
     Three fingers — Selection left<br>
-    Four fingers — Presentation mode / Selection right<br>
-    OK sign — Start / Select<br>
+    Four fingers — Selection right<br>
+    OK sign — Select / Start<br>
     Thumb only — Previous video / Track<br>
     Pinky only — Selection down<br>
     Pinch movement — Earth zoom<br>
@@ -336,8 +316,7 @@ footer {
       Four fingers — Move right<br>
       Two fingers — Next video<br>
       Thumb — Previous video<br>
-      Thumb + index pinch — Volume up<br>
-      Thumb + middle pinch — Volume down<br>
+      Pinch gestures — Volume control<br>
       Open palm — Play/Pause<br>
       OK sign — Select video
     </p>
@@ -411,7 +390,7 @@ footer {
 
     <div class="choice">
       <strong>OPTION 2 — LINK OBSERVER</strong>
-      <p>Paste a presentation link. Google Slides published links are converted to an embed link where possible.</p>
+      <p>Paste a presentation link. Google Slides links are converted to embed links where possible.</p>
       <input id="presentationLink" type="url" placeholder="Paste any HTTPS presentation link here">
       <button class="primary" onclick="loadPresentation()">LOAD PRESENTATION</button>
       <button onclick="openPresentationNewTab()">OPEN IN NEW TAB</button>
@@ -443,7 +422,7 @@ footer {
       <p class="gestureGuide">
         Index — Next<br>
         Two fingers — Previous<br>
-        OK sign — Start / Load<br>
+        OK sign — Start<br>
         Fist — Exit
       </p>
       <button onclick="presentationPrevious()">PREVIOUS</button>
@@ -458,7 +437,7 @@ footer {
 </div>
 </main>
 
-<footer>NEXUS AI V7.1 | GESTURE-BASED CONTROL INTERFACE</footer>
+<footer>NEXUS AI V8.0 | GESTURE-BASED CONTROL INTERFACE</footer>
 
 <script>
 "use strict";
@@ -488,9 +467,8 @@ let poseFired = false;
 let lastAction = 0;
 let previousPinchDistance = null;
 let zoomCooldown = 0;
-let videoItems = [];
-let selectedIndex = 0;
 let presentationType = "DEFAULT";
+let cameraStarting = false;
 
 const MUSIC_PLAYLIST =
 "https://www.youtube.com/playlist?list=PLVo2spxeidmNuClFRFMQzG0TYoacAazKr&index=1";
@@ -500,10 +478,10 @@ function say(message) {
 }
 
 function resetTracking() {
-  previousPinchDistance = null;
   lastPose = "";
   poseFired = false;
   poseSince = 0;
+  previousPinchDistance = null;
 }
 
 /* EXTENSION COMMUNICATION */
@@ -519,21 +497,28 @@ function sendYouTubeGestureCommand(command, value) {
 window.addEventListener("message", event => {
   if (event.source !== window ||
       event.origin !== window.location.origin) return;
+
   const data = event.data;
+
   if (!data || data.source !== "NEXUS_EXTENSION" ||
       data.type !== "NEXUS_COMMAND_RESULT") return;
+
   const response = data.response || {};
+
   if (response.message) say(response.message);
-  if (response.error) say(response.error);
-  if (response.videos) renderVideos(response.videos);
+  if (response.error || data.error) {
+    say(response.error || data.error);
+  }
 });
 
 /* MODE MANAGEMENT */
 function showMode(mode) {
   currentMode = mode;
+
   document.querySelectorAll(".modePanel").forEach(panel => {
     panel.classList.remove("active");
   });
+
   const ids = {
     HOME:"homePanel",
     YOUTUBE:"youtubePanel",
@@ -541,10 +526,14 @@ function showMode(mode) {
     PRESENTATION:"presentationPanel",
     BROWSER:"browserPanel"
   };
+
   const panel = document.getElementById(ids[mode] || "homePanel");
+
   if (panel) panel.classList.add("active");
+
   stateEl.textContent =
     mode + (enabled ? " - GESTURE ACTIVE" : " MODE");
+
   resetTracking();
 }
 
@@ -559,6 +548,7 @@ function goHome() {
   if (["YOUTUBE","MUSIC","BROWSER"].includes(currentMode)) {
     sendYouTubeGestureCommand("CLOSE_TARGET");
   }
+
   browserTarget = "";
   showMode("HOME");
   say("Returned to NEXUS home.");
@@ -566,11 +556,16 @@ function goHome() {
 
 function openMode(mode) {
   showMode(mode);
+
   if (mode === "YOUTUBE") {
     sendYouTubeGestureCommand("OPEN_YOUTUBE");
     say("Opening YouTube.");
   }
-  if (mode === "MUSIC") openMusicPlaylist();
+
+  if (mode === "MUSIC") {
+    openMusicPlaylist();
+  }
+
   if (mode === "PRESENTATION") {
     say("Choose Default Slide or Link Observer.");
   }
@@ -585,9 +580,12 @@ function openMusicPlaylist() {
 function openBrowser(command, mode) {
   browserTarget = mode;
   showMode("BROWSER");
+
   document.getElementById("browserTitle").textContent =
     mode + " GESTURE MODE";
+
   const guide = document.getElementById("browserGuide");
+
   if (mode === "EARTH") {
     guide.textContent =
       "Index — Pan up | Two fingers — Pan down | Three fingers — Pan left | Four fingers — Pan right | Pinch closer — Zoom in | Spread — Zoom out";
@@ -595,6 +593,7 @@ function openBrowser(command, mode) {
     guide.textContent =
       "Index — Selection up | Two fingers — Selection down | Three fingers — Selection left | Four fingers — Selection right | OK sign — Select item";
   }
+
   sendYouTubeGestureCommand(command);
   say("Opening " + mode + ".");
 }
@@ -605,8 +604,10 @@ function showDefaultSlide() {
   presentationFrame.src = "about:blank";
   presentationFrame.style.display = "none";
   defaultSlide.style.display = "flex";
+
   document.getElementById("presentationStatus").textContent =
     "Default NEXUS slide is active.";
+
   say("Default NEXUS presentation slide opened.");
 }
 
@@ -616,103 +617,111 @@ function hideDefaultSlide() {
 
 function getPresentationEmbedURL(rawURL) {
   const parsed = new URL(rawURL);
+
   if (parsed.protocol !== "https:") {
     throw new Error("Only HTTPS presentation links are supported.");
   }
-  const host = parsed.hostname.toLowerCase();
-  if (host === "docs.google.com" &&
+
+  if (parsed.hostname === "docs.google.com" &&
       parsed.pathname.includes("/presentation/")) {
     parsed.pathname = parsed.pathname.replace(/\/pub\/?$/, "/pubembed");
     parsed.pathname = parsed.pathname.replace(/\/edit\/?$/, "/embed");
     parsed.searchParams.set("start", "false");
+
     if (!parsed.searchParams.has("loop")) {
       parsed.searchParams.set("loop", "false");
     }
+
     if (!parsed.searchParams.has("delayms")) {
       parsed.searchParams.set("delayms", "3000");
     }
-    return parsed.href;
   }
+
   return parsed.href;
 }
 
 function loadPresentation() {
   const rawURL = presentationLink.value.trim();
+
   if (!rawURL) {
     say("Paste a presentation link first.");
     return;
   }
+
   let embedURL;
+
   try {
     embedURL = getPresentationEmbedURL(rawURL);
   } catch(error) {
-    document.getElementById("presentationStatus").textContent = error.message;
+    document.getElementById("presentationStatus").textContent =
+      error.message;
     say(error.message);
     return;
   }
+
   presentationType = "LINK";
   hideDefaultSlide();
   presentationFrame.style.display = "block";
   presentationFrame.src = embedURL;
+
   document.getElementById("presentationStatus").textContent =
-    "Link Observer is trying to display your presentation. Some websites block embedding. If it does not appear, use OPEN IN NEW TAB.";
+    "Link Observer is loading. Some websites block embedding. Use OPEN IN NEW TAB if necessary.";
+
   say("Presentation link sent to Link Observer.");
 }
 
 function openPresentationNewTab() {
   const rawURL = presentationLink.value.trim();
+
   if (!rawURL) {
     say("Paste a presentation link first.");
     return;
   }
+
   try {
     const url = new URL(rawURL);
+
     if (url.protocol !== "https:") {
       throw new Error("Use an HTTPS presentation link.");
     }
-    window.open(url.href, "_blank", "noopener,noreferrer");
-    say("Opening presentation in a new tab.");
+
+    sendYouTubeGestureCommand("OPEN_PRESENTATION", url.href);
+    say("Opening presentation beside NEXUS.");
   } catch(error) {
     say(error.message || "Please enter a valid presentation link.");
   }
 }
 
-function sendPresentationKey(key) {
+function sendPresentationCommand(command) {
   if (presentationType === "DEFAULT") {
-    say("The default slide has no additional slides.");
+    say("The built-in default slide has no additional slides.");
     return;
   }
-  try {
-    presentationFrame.contentWindow.focus();
-    presentationFrame.contentWindow.postMessage(
-      {type:"NEXUS_PRESENTATION_KEY",key},
-      "*"
-    );
-    say("Navigation request sent. Provider support may vary.");
-  } catch(error) {
-    say("This presentation does not allow remote slide navigation.");
-  }
+
+  sendYouTubeGestureCommand(command);
 }
 
 function presentationNext() {
-  sendPresentationKey("ARROWRIGHT");
+  sendPresentationCommand("PRESENTATION_NEXT");
 }
 
 function presentationPrevious() {
-  sendPresentationKey("ARROWLEFT");
+  sendPresentationCommand("PRESENTATION_PREVIOUS");
 }
 
 function presentationStart() {
   if (presentationType === "DEFAULT") {
     showDefaultSlide();
-  } else if (presentationLink.value.trim()) {
-    loadPresentation();
   } else {
-    say("Paste a presentation link first.");
+    sendPresentationCommand("PRESENTATION_START");
   }
 }
 
 function presentationExit() {
+  if (presentationType === "LINK") {
+    sendYouTubeGestureCommand("PRESENTATION_EXIT");
+  }
+
   presentationFrame.src = "about:blank";
   presentationFrame.style.display = "none";
   defaultSlide.style.display = "flex";
@@ -724,37 +733,18 @@ function presentationExit() {
 function presentationFullscreen() {
   const activeElement =
     presentationType === "LINK" ? presentationFrame : defaultSlide;
+
   if (presentationType === "LINK" &&
       presentationFrame.style.display === "none") {
     say("Load a presentation first.");
     return;
   }
+
   if (activeElement.requestFullscreen) {
     activeElement.requestFullscreen().catch(() => {
       say("Fullscreen is unavailable.");
     });
   }
-}
-
-/* YOUTUBE VIDEO LIST */
-function renderVideos(items) {
-  videoItems = items || [];
-  const box = document.getElementById("videoList");
-  box.innerHTML = "";
-  if (!videoItems.length) {
-    box.textContent = "No video thumbnails found.";
-    return;
-  }
-  selectedIndex = Math.min(selectedIndex, videoItems.length - 1);
-  videoItems.forEach((item, index) => {
-    const div = document.createElement("div");
-    div.className =
-      "videoItem" + (index === selectedIndex ? " selected" : "");
-    div.textContent =
-      (index === selectedIndex ? "▶ " : "") +
-      (index + 1) + ". " + (item.title || "Video");
-    box.appendChild(div);
-  });
 }
 
 /* GESTURE RECOGNITION */
@@ -766,9 +756,8 @@ function classify(lm) {
   const handSize = Math.max(distance(lm[5], lm[17]), 0.001);
 
   function isExtended(tip, pip) {
-    const tipDistance = distance(lm[tip], lm[0]);
-    const jointDistance = distance(lm[pip], lm[0]);
-    return tipDistance > jointDistance + handSize * 0.10;
+    return distance(lm[tip], lm[0]) >
+      distance(lm[pip], lm[0]) + handSize * 0.10;
   }
 
   const index = isExtended(8, 6);
@@ -782,13 +771,6 @@ function classify(lm) {
 
   const thumbIndex = distance(lm[4], lm[8]) / handSize;
   const thumbMiddle = distance(lm[4], lm[12]) / handSize;
-
-  /*
-    IMPORTANT:
-    Index-only is identified before pinch gestures.
-    Volume gestures require a clear pinch.
-    A straight pointing index must never become volume down.
-  */
 
   if (index && !middle && !ring && !pinky) {
     if (thumbIndex < 0.22) return "VOLUME_UP";
@@ -819,43 +801,31 @@ function classify(lm) {
 /* GESTURE ACTIONS */
 function sendPoseAction(gesture) {
   if (currentMode === "HOME") {
-    if (gesture === "TWO") {
-      openMode("YOUTUBE");
-    } else if (gesture === "VOLUME_UP") {
-      openMode("MUSIC");
-    } else if (gesture === "FOUR") {
-      openMode("PRESENTATION");
-    } else if (gesture === "INDEX") {
-      openBrowser("OPEN_GOOGLE","GOOGLE");
-    } else if (gesture === "THUMB") {
-      openBrowser("OPEN_CANVA","CANVA");
-    } else if (gesture === "CONFIRM") {
-      openBrowser("OPEN_EARTH","EARTH");
-    }
+    if (gesture === "TWO") openMode("YOUTUBE");
+    else if (gesture === "VOLUME_UP") openMode("MUSIC");
+    else if (gesture === "FOUR") openMode("PRESENTATION");
+    else if (gesture === "INDEX") openBrowser("OPEN_GOOGLE","GOOGLE");
+    else if (gesture === "THUMB") openBrowser("OPEN_CANVA","CANVA");
+    else if (gesture === "CONFIRM") openBrowser("OPEN_EARTH","EARTH");
     return;
   }
 
   if (currentMode === "YOUTUBE") {
-    if (gesture === "INDEX") {
-      sendYouTubeGestureCommand("MOVE_UP");
-    } else if (gesture === "PINKY") {
-      sendYouTubeGestureCommand("MOVE_DOWN");
-    } else if (gesture === "THREE") {
-      sendYouTubeGestureCommand("MOVE_LEFT");
-    } else if (gesture === "FOUR") {
-      sendYouTubeGestureCommand("MOVE_RIGHT");
-    } else if (gesture === "TWO") {
-      sendYouTubeGestureCommand("NEXT");
-    } else if (gesture === "THUMB") {
-      sendYouTubeGestureCommand("PREVIOUS");
-    } else if (gesture === "VOLUME_UP") {
-      sendYouTubeGestureCommand("VOLUME_UP");
-    } else if (gesture === "VOLUME_DOWN") {
-      sendYouTubeGestureCommand("VOLUME_DOWN");
-    } else if (gesture === "OPEN_PALM") {
-      sendYouTubeGestureCommand("TOGGLE_PLAY");
-    } else if (gesture === "CONFIRM") {
-      sendYouTubeGestureCommand("SELECT");
+    const commands = {
+      INDEX:"MOVE_UP",
+      PINKY:"MOVE_DOWN",
+      THREE:"MOVE_LEFT",
+      FOUR:"MOVE_RIGHT",
+      TWO:"NEXT",
+      THUMB:"PREVIOUS",
+      VOLUME_UP:"VOLUME_UP",
+      VOLUME_DOWN:"VOLUME_DOWN",
+      OPEN_PALM:"TOGGLE_PLAY",
+      CONFIRM:"SELECT"
+    };
+
+    if (commands[gesture]) {
+      sendYouTubeGestureCommand(commands[gesture]);
     } else if (gesture === "FIST") {
       closeTargetAndHome();
     }
@@ -863,14 +833,15 @@ function sendPoseAction(gesture) {
   }
 
   if (currentMode === "BROWSER") {
-    if (gesture === "INDEX") {
-      sendYouTubeGestureCommand("MOVE_UP");
-    } else if (gesture === "TWO") {
-      sendYouTubeGestureCommand("MOVE_DOWN");
-    } else if (gesture === "THREE") {
-      sendYouTubeGestureCommand("MOVE_LEFT");
-    } else if (gesture === "FOUR") {
-      sendYouTubeGestureCommand("MOVE_RIGHT");
+    const commands = {
+      INDEX:"MOVE_UP",
+      TWO:"MOVE_DOWN",
+      THREE:"MOVE_LEFT",
+      FOUR:"MOVE_RIGHT"
+    };
+
+    if (commands[gesture]) {
+      sendYouTubeGestureCommand(commands[gesture]);
     } else if (gesture === "CONFIRM" && browserTarget !== "EARTH") {
       sendYouTubeGestureCommand("SELECT");
     } else if (gesture === "FIST") {
@@ -880,16 +851,16 @@ function sendPoseAction(gesture) {
   }
 
   if (currentMode === "MUSIC") {
-    if (gesture === "TWO") {
-      sendYouTubeGestureCommand("NEXT");
-    } else if (gesture === "THUMB") {
-      sendYouTubeGestureCommand("PREVIOUS");
-    } else if (gesture === "VOLUME_UP") {
-      sendYouTubeGestureCommand("VOLUME_UP");
-    } else if (gesture === "VOLUME_DOWN") {
-      sendYouTubeGestureCommand("VOLUME_DOWN");
-    } else if (gesture === "OPEN_PALM") {
-      sendYouTubeGestureCommand("TOGGLE_PLAY");
+    const commands = {
+      TWO:"NEXT",
+      THUMB:"PREVIOUS",
+      VOLUME_UP:"VOLUME_UP",
+      VOLUME_DOWN:"VOLUME_DOWN",
+      OPEN_PALM:"TOGGLE_PLAY"
+    };
+
+    if (commands[gesture]) {
+      sendYouTubeGestureCommand(commands[gesture]);
     } else if (gesture === "FIST") {
       closeTargetAndHome();
     }
@@ -897,15 +868,10 @@ function sendPoseAction(gesture) {
   }
 
   if (currentMode === "PRESENTATION") {
-    if (gesture === "INDEX") {
-      presentationNext();
-    } else if (gesture === "TWO") {
-      presentationPrevious();
-    } else if (gesture === "CONFIRM") {
-      presentationStart();
-    } else if (gesture === "FIST") {
-      presentationExit();
-    }
+    if (gesture === "INDEX") presentationNext();
+    else if (gesture === "TWO") presentationPrevious();
+    else if (gesture === "CONFIRM") presentationStart();
+    else if (gesture === "FIST") presentationExit();
   }
 }
 
@@ -915,16 +881,21 @@ function handleEarthZoom(lm, now) {
     previousPinchDistance = null;
     return;
   }
+
   const d = distance(lm[4], lm[8]);
+
   if (previousPinchDistance === null) {
     previousPinchDistance = d;
     return;
   }
+
   if (now < zoomCooldown) {
     previousPinchDistance = d;
     return;
   }
+
   const change = d - previousPinchDistance;
+
   if (change < -0.045) {
     sendYouTubeGestureCommand("ZOOM_IN");
     zoomCooldown = now + 850;
@@ -940,6 +911,7 @@ function handleEarthZoom(lm, now) {
 function onResults(results) {
   canvas.width = cameraEl.videoWidth || 640;
   canvas.height = cameraEl.videoHeight || 480;
+
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   const landmarks =
@@ -956,6 +928,7 @@ function onResults(results) {
       color:"#35d5ff",
       lineWidth:3
     });
+
     drawLandmarks(ctx, landmarks, {
       color:"#42e6a4",
       lineWidth:1,
@@ -965,6 +938,7 @@ function onResults(results) {
 
   const gesture = classify(landmarks);
   gestureEl.textContent = gesture.replaceAll("_", " ");
+
   const now = Date.now();
 
   if (gesture === "OPEN_PALM" && !enabled) {
@@ -995,7 +969,7 @@ function onResults(results) {
   }
 
   if (poseFired || now - poseSince < 500 ||
-      now - lastAction < 500) return;
+      now - lastAction < 700) return;
 
   poseFired = true;
   lastAction = now;
@@ -1004,10 +978,17 @@ function onResults(results) {
 
 /* CAMERA */
 async function startCamera() {
-  if (stream) return;
+  if (stream || cameraStarting) return;
+
+  cameraStarting = true;
+
   try {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error("Camera API unavailable. Use HTTPS and a supported browser.");
+    }
+
+    if (!window.Hands || !window.Camera) {
+      throw new Error("MediaPipe did not load. Check your internet connection.");
     }
 
     stream = await navigator.mediaDevices.getUserMedia({
@@ -1017,12 +998,9 @@ async function startCamera() {
 
     cameraEl.srcObject = stream;
     await cameraEl.play();
+
     cameraStatus.textContent = "CAMERA ACTIVE";
     stateEl.textContent = "CAMERA ACTIVE";
-
-    if (!window.Hands || !window.Camera) {
-      throw new Error("MediaPipe did not load. Check your internet connection.");
-    }
 
     hands = new Hands({
       locateFile:file =>
@@ -1040,23 +1018,32 @@ async function startCamera() {
 
     camera = new Camera(cameraEl, {
       onFrame:async () => {
-        if (hands) await hands.send({image:cameraEl});
+        if (hands && enabled !== null) {
+          await hands.send({image:cameraEl});
+        }
       },
       width:640,
       height:480
     });
 
-    camera.start();
+    await camera.start();
+
     say("Camera ready. Show an open palm to activate controls.");
 
   } catch(error) {
     console.error(error);
     stateEl.textContent = "CAMERA ERROR";
     say("Camera access failed: " + (error.message || "Check camera permission."));
+
     if (stream) {
       stream.getTracks().forEach(track => track.stop());
       stream = null;
     }
+
+    cameraEl.srcObject = null;
+    cameraStatus.textContent = "CAMERA OFF";
+  } finally {
+    cameraStarting = false;
   }
 }
 
@@ -1065,17 +1052,23 @@ function stopCamera() {
     camera.stop();
     camera = null;
   }
+
   if (stream) {
     stream.getTracks().forEach(track => track.stop());
     stream = null;
   }
+
   hands = null;
   enabled = false;
+  cameraEl.srcObject = null;
+
   resetTracking();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+
   cameraStatus.textContent = "CAMERA OFF";
   stateEl.textContent = "STOPPED";
   gestureEl.textContent = "CAMERA STOPPED";
+
   say("Camera stopped.");
 }
 
@@ -1087,7 +1080,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) resetTracking();
 });
 
-console.info("NEXUS AI V7.1 loaded.");
+console.info("NEXUS AI V8.0 loaded.");
 </script>
 </body>
 </html>
