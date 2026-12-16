@@ -4,12 +4,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V6.8</title>
+<title>NEXUS AI V6.9</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
-<script src="https://unpkg.com/@meshesha/pptxjs@2.0.0/dist/pptxjs.umd.js"></script>
 
 <style>
 :root {
@@ -103,7 +102,6 @@ button {
   margin:4px;
 }
 button:hover {background:#176087}
-button:disabled {opacity:.5;cursor:not-allowed}
 .primary {background:#08749a}
 .danger {border-color:#ff7180;color:#ffb4bd}
 .grid {
@@ -156,45 +154,12 @@ button:disabled {opacity:.5;cursor:not-allowed}
   font-size:13px;
   line-height:1.8;
 }
-.slide {
+.presentationFrame {
   width:100%;
-  min-height:260px;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  align-items:center;
-  text-align:center;
-  background:linear-gradient(135deg,#102c4c,#071525);
-  border:1px solid var(--cyan);
-  border-radius:14px;
-  padding:25px;
-  overflow:hidden;
-}
-.slide h1 {color:var(--cyan);font-size:32px}
-.slide p {font-size:18px;line-height:1.5}
-#pptxStage {
-  display:none;
-  width:100%;
-  min-height:420px;
-  max-height:650px;
-  overflow:auto;
-  background:#071525;
+  height:520px;
   border:1px solid var(--cyan);
   border-radius:12px;
-  padding:10px;
-}
-#pptxStage * {max-width:100%}
-#pptxFile {display:none}
-.fileLabel {
-  display:inline-block;
-  background:#08749a;
-  border:1px solid var(--cyan);
-  color:white;
-  padding:12px 16px;
-  border-radius:8px;
-  cursor:pointer;
-  font-weight:bold;
-  margin:4px;
+  background:#071525;
 }
 .presentationControls {
   margin-top:12px;
@@ -204,6 +169,16 @@ button:disabled {opacity:.5;cursor:not-allowed}
   background:#071727;
 }
 .presentationControls button {min-width:110px}
+input[type="url"] {
+  width:100%;
+  padding:13px;
+  margin:8px 0;
+  border:1px solid var(--cyan);
+  border-radius:8px;
+  background:#071727;
+  color:white;
+  font-size:14px;
+}
 footer {
   text-align:center;
   color:var(--muted);
@@ -212,6 +187,7 @@ footer {
 }
 @media(max-width:800px) {
   .layout {grid-template-columns:1fr}
+  .presentationFrame {height:400px}
 }
 </style>
 </head>
@@ -221,7 +197,7 @@ footer {
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 6.8</small>
+    <small>GESTURE CONTROL INTERFACE 6.9</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -283,7 +259,7 @@ footer {
 
       <div class="app" onclick="openMode('PRESENTATION')">
         <strong>PRESENTATION</strong>
-        <span>Built-in slides and PowerPoint</span>
+        <span>Open and control your Gamma presentation</span>
       </div>
 
       <div class="app" onclick="openBrowser('OPEN_GOOGLE','GOOGLE')">
@@ -334,7 +310,6 @@ footer {
 
   <div id="musicPanel" class="modePanel">
     <h2>MUSIC MODE</h2>
-
     <p class="gestureGuide">
       Two fingers — Next track<br>
       Thumb only — Previous track<br>
@@ -385,40 +360,36 @@ footer {
       Fist — Exit presentation
     </div>
 
-    <h2 style="margin-top:18px">POWERPOINT FILE</h2>
-
-    <label class="fileLabel" for="pptxFile">
-      SELECT PPTX FROM COMPUTER
-    </label>
+    <h2 style="margin-top:18px">PRESENTATION LINK</h2>
 
     <input
-      id="pptxFile"
-      type="file"
-      accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation">
+      id="presentationLink"
+      type="url"
+      value="https://gamma.app/docs/Beyond-Touch-Beyond-Limits-6dzwmyh3wu2urrd"
+      placeholder="Paste your Gamma presentation link here">
 
-    <div id="pptxStatus" class="gestureGuide">
-      No PowerPoint file selected.
-    </div>
+    <button class="primary" onclick="loadPresentation()">OPEN PRESENTATION</button>
+    <button onclick="openPresentationNewTab()">OPEN IN NEW TAB</button>
 
-    <button class="danger" onclick="removePPTX()">REMOVE PPTX</button>
+    <p id="presentationStatus" class="gestureGuide">
+      Paste your presentation link and press OPEN PRESENTATION.
+    </p>
 
-    <div class="slide" id="presentationDisplay">
-      <div id="defaultPresentation">
-        <div>
-          <h1 id="slideTitle">NEXUS AI</h1>
-          <p id="slideText">Welcome to the NEXUS AI presentation.</p>
-          <small id="slideNumber">SLIDE 1 / 5</small>
-        </div>
-      </div>
-
-      <div id="pptxStage"></div>
-    </div>
+    <iframe
+      id="presentationFrame"
+      class="presentationFrame"
+      title="NEXUS AI Presentation"
+      allowfullscreen
+      referrerpolicy="strict-origin-when-cross-origin"
+      style="display:none">
+    </iframe>
 
     <div class="presentationControls">
-      <h2>NEXUS PRESENTATION CONTROLS</h2>
-
-      <p class="gestureGuide" id="presentationControlMessage">
-        Load a PowerPoint file or use the built-in presentation.
+      <h2>PRESENTATION CONTROLS</h2>
+      <p class="gestureGuide">
+        Use the gestures to request slide navigation.
+        If the presentation is embedded successfully, use its own slide controls
+        when required.
       </p>
 
       <button onclick="presentationPrevious()">PREVIOUS</button>
@@ -435,7 +406,7 @@ footer {
 </div>
 </main>
 
-<footer>NEXUS AI V6.8 | GESTURE-BASED CONTROL INTERFACE</footer>
+<footer>NEXUS AI V6.9 | GESTURE-BASED CONTROL INTERFACE</footer>
 
 <script>
 "use strict";
@@ -451,11 +422,11 @@ const gestureEl = document.getElementById("gesture");
 const cameraStatus = document.getElementById("cameraStatus");
 const messageEl = document.getElementById("message");
 
-const pptxStage = document.getElementById("pptxStage");
-const defaultPresentation = document.getElementById("defaultPresentation");
+const presentationFrame =
+  document.getElementById("presentationFrame");
 
-const MUSIC_PLAYLIST =
-"https://www.youtube.com/playlist?list=PLVo2spxeidmNuClFRFMQzG0TYoacAazKr&index=1";
+const presentationLink =
+  document.getElementById("presentationLink");
 
 /* STATE */
 
@@ -475,38 +446,11 @@ let lastAction = 0;
 let previousPinchDistance = null;
 let zoomCooldown = 0;
 
-let selectedIndex = 0;
 let videoItems = [];
+let selectedIndex = 0;
 
-let slideIndex = 0;
-
-let pptxViewer = null;
-let pptxLoaded = false;
-
-/* BUILT-IN PRESENTATION */
-
-const slides = [
-  {
-    title:"NEXUS AI",
-    text:"An intelligent hand gesture control interface."
-  },
-  {
-    title:"GESTURE RECOGNITION",
-    text:"NEXUS uses a camera to recognise hand movements."
-  },
-  {
-    title:"YOUTUBE CONTROL",
-    text:"Navigate video thumbnails and control playback."
-  },
-  {
-    title:"MUSIC MODE",
-    text:"Control music playback using hand gestures."
-  },
-  {
-    title:"THANK YOU",
-    text:"Welcome to the future of gesture-based computing."
-  }
-];
+const MUSIC_PLAYLIST =
+"https://www.youtube.com/playlist?list=PLVo2spxeidmNuClFRFMQzG0TYoacAazKr&index=1";
 
 function say(message) {
   messageEl.textContent = message;
@@ -531,21 +475,19 @@ function sendYouTubeGestureCommand(command, value) {
 }
 
 window.addEventListener("message", event => {
-  if (event.source !== window || event.origin !== window.location.origin) return;
+  if (event.source !== window ||
+      event.origin !== window.location.origin) return;
 
   const data = event.data;
 
-  if (
-    !data ||
-    data.source !== "NEXUS_EXTENSION" ||
-    data.type !== "NEXUS_COMMAND_RESULT"
-  ) return;
+  if (!data ||
+      data.source !== "NEXUS_EXTENSION" ||
+      data.type !== "NEXUS_COMMAND_RESULT") return;
 
   const response = data.response || {};
 
   if (response.message) say(response.message);
   if (response.error) say(response.error);
-
   if (response.videos) renderVideos(response.videos);
 });
 
@@ -605,13 +547,7 @@ function openMode(mode) {
   }
 
   if (mode === "PRESENTATION") {
-    updateSlide();
-
-    if (pptxLoaded) {
-      say("Your PowerPoint is ready.");
-    } else {
-      say("Presentation mode ready. Select a PPTX or use the built-in slides.");
-    }
+    say("Paste your Gamma link or use the prefilled presentation link.");
   }
 }
 
@@ -642,169 +578,89 @@ function openBrowser(command, mode) {
   say("Opening " + mode + ".");
 }
 
-/* LOCAL PPTX IMPORT */
+/* LINK-BASED PRESENTATION */
 
-document.getElementById("pptxFile").addEventListener("change", async event => {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
+function loadPresentation() {
+  const url = presentationLink.value.trim();
 
-  if (!file.name.toLowerCase().endsWith(".pptx")) {
-    say("Please select a .pptx file.");
+  if (!url) {
+    say("Paste a presentation link first.");
     return;
   }
 
-  if (!window.PPTXjs || !window.PPTXjs.PptxViewer) {
-    say("PowerPoint viewer failed to load. Check your internet connection.");
-    return;
-  }
+  let parsed;
 
   try {
-    document.getElementById("pptxStatus").textContent =
-      "Loading " + file.name + "...";
+    parsed = new URL(url);
+  } catch {
+    say("That presentation link is not valid.");
+    return;
+  }
 
-    if (pptxViewer && typeof pptxViewer.destroy === "function") {
-      pptxViewer.destroy();
+  if (parsed.protocol !== "https:") {
+    say("Please use a secure HTTPS presentation link.");
+    return;
+  }
+
+  presentationFrame.src = parsed.href;
+  presentationFrame.style.display = "block";
+
+  document.getElementById("presentationStatus").textContent =
+    "Presentation link loaded. If the provider allows embedding, it will appear below.";
+
+  say("Loading presentation link.");
+}
+
+function openPresentationNewTab() {
+  const url = presentationLink.value.trim();
+
+  try {
+    const parsed = new URL(url);
+
+    if (parsed.protocol !== "https:") {
+      say("Please use an HTTPS link.");
+      return;
     }
 
-    pptxStage.innerHTML = "";
-
-    pptxViewer = new window.PPTXjs.PptxViewer(pptxStage, {
-      mode:"slideshow",
-      scale:"contain",
-      keyboard:true,
-      slideshow:{
-        first:1,
-        nav:true,
-        showSlideNumber:true,
-        autoplay:false,
-        loop:false,
-        transition:"fade"
-      }
-    });
-
-    await pptxViewer.load(file);
-
-    pptxLoaded = true;
-
-    pptxStage.style.display = "block";
-    defaultPresentation.style.display = "none";
-
-    document.getElementById("pptxStatus").textContent =
-      "LOADED: " + file.name;
-
-    document.getElementById("presentationControlMessage").textContent =
-      "PowerPoint loaded. Use NEXUS gestures to navigate.";
-
-    say("PowerPoint loaded.");
-
-  } catch(error) {
-    console.error(error);
-    pptxLoaded = false;
-
-    document.getElementById("pptxStatus").textContent =
-      "Could not load the presentation.";
-
-    say("PowerPoint loading failed: " + (error.message || "Unknown error."));
-  }
-});
-
-function removePPTX() {
-  if (pptxViewer && typeof pptxViewer.destroy === "function") {
-    pptxViewer.destroy();
-  }
-
-  pptxViewer = null;
-  pptxLoaded = false;
-
-  pptxStage.innerHTML = "";
-  pptxStage.style.display = "none";
-  document.getElementById("pptxFile").value = "";
-
-  defaultPresentation.style.display = "flex";
-
-  document.getElementById("pptxStatus").textContent =
-    "No PowerPoint file selected.";
-
-  updateSlide();
-  say("PowerPoint removed.");
-}
-
-function pptxNext() {
-  if (!pptxViewer || !pptxLoaded) return;
-
-  if (typeof pptxViewer.next === "function") {
-    pptxViewer.next();
+    window.open(parsed.href, "_blank", "noopener");
+    say("Opening presentation in a new tab.");
+  } catch {
+    say("Please enter a valid presentation link.");
   }
 }
-
-function pptxPrevious() {
-  if (!pptxViewer || !pptxLoaded) return;
-
-  if (typeof pptxViewer.previous === "function") {
-    pptxViewer.previous();
-  }
-}
-
-function pptxStart() {
-  if (!pptxViewer || !pptxLoaded) return;
-
-  if (typeof pptxViewer.goToSlide === "function") {
-    pptxViewer.goToSlide(0);
-  }
-}
-
-/* PRESENTATION CONTROLS */
 
 function presentationNext() {
-  if (pptxLoaded) {
-    pptxNext();
-  } else {
-    nextSlide();
-  }
+  sendYouTubeGestureCommand("PRESENTATION_NEXT");
+  say("Next-slide command sent.");
 }
 
 function presentationPrevious() {
-  if (pptxLoaded) {
-    pptxPrevious();
-  } else {
-    previousSlide();
-  }
+  sendYouTubeGestureCommand("PRESENTATION_PREVIOUS");
+  say("Previous-slide command sent.");
 }
 
 function presentationStart() {
-  if (pptxLoaded) {
-    pptxStart();
-  } else {
-    startPresentation();
-  }
+  loadPresentation();
+  say("Presentation start requested.");
 }
 
 function presentationExit() {
-  if (pptxLoaded) {
-    removePPTX();
-  } else {
-    slideIndex = 0;
-    updateSlide();
-  }
-
+  presentationFrame.src = "about:blank";
+  presentationFrame.style.display = "none";
   showMode("HOME");
   say("Presentation closed.");
 }
 
 function presentationFullscreen() {
-  if (pptxLoaded) {
-    if (document.fullscreenElement) {
-      document.exitFullscreen();
-    } else {
-      pptxStage.requestFullscreen?.().catch(() => {
-        say("Fullscreen unavailable.");
-      });
-    }
-  } else {
-    document.getElementById("presentationDisplay")
-      .requestFullscreen?.()
-      .catch(() => say("Fullscreen unavailable."));
+  if (!presentationFrame.src ||
+      presentationFrame.style.display === "none") {
+    say("Open a presentation first.");
+    return;
   }
+
+  presentationFrame.requestFullscreen?.().catch(() => {
+    say("Fullscreen is unavailable.");
+  });
 }
 
 /* YOUTUBE VIDEO LIST */
@@ -839,108 +695,90 @@ function renderVideos(items) {
 
 /* GESTURE RECOGNITION */
 
-function fingerUp(lm, tip, pip) {
-  return lm[tip].y < lm[pip].y;
-}
-
 function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
 function classify(lm) {
-  const index = fingerUp(lm,8,6);
-  const middle = fingerUp(lm,12,10);
-  const ring = fingerUp(lm,16,14);
-  const pinky = fingerUp(lm,20,18);
+  const handSize = Math.max(distance(lm[5], lm[17]), 0.001);
 
-  const count = [index,middle,ring,pinky].filter(Boolean).length;
+  function isExtended(tip, pip) {
+    const tipDistance = distance(lm[tip], lm[0]);
+    const jointDistance = distance(lm[pip], lm[0]);
 
-  const handSize = Math.max(distance(lm[5],lm[17]),0.001);
+    return tipDistance > jointDistance + handSize * 0.10;
+  }
 
-  const thumbIndexRatio =
-    distance(lm[4],lm[8]) / handSize;
+  const index = isExtended(8, 6);
+  const middle = isExtended(12, 10);
+  const ring = isExtended(16, 14);
+  const pinky = isExtended(20, 18);
 
-  const thumbMiddleRatio =
-    distance(lm[4],lm[12]) / handSize;
+  const thumbExtended =
+    distance(lm[4], lm[0]) >
+    distance(lm[3], lm[0]) + handSize * 0.08;
 
-  const thumbExtensionRatio =
-    distance(lm[4],lm[2]) / handSize;
+  const thumbIndex =
+    distance(lm[4], lm[8]) / handSize;
 
-  const thumbExtended = thumbExtensionRatio > 0.55;
+  const thumbMiddle =
+    distance(lm[4], lm[12]) / handSize;
 
   /*
-    PRIORITY 1: OK SIGN
-    Thumb and index touch, with the other three fingers raised.
+    OK SIGN
   */
   if (
-    thumbIndexRatio < 0.38 &&
+    thumbIndex < 0.38 &&
     middle && ring && pinky
-  ) {
-    return "CONFIRM";
-  }
+  ) return "CONFIRM";
 
   /*
-    PRIORITY 2: VOLUME UP
-    Thumb and index touch while the other fingers are folded.
+    VOLUME UP
+    Thumb-index pinch with the other three fingers folded.
   */
   if (
-    thumbIndexRatio < 0.38 &&
+    thumbIndex < 0.38 &&
     !middle && !ring && !pinky
-  ) {
-    return "VOLUME_UP";
-  }
+  ) return "VOLUME_UP";
 
   /*
-    PRIORITY 3: NORMAL FINGER GESTURES
-    Check these before volume down so an index finger
-    cannot accidentally become a volume command.
+    FINGER GESTURES
+    These are checked before volume down.
+    An extended index finger can NEVER become VOLUME_DOWN.
   */
-  if (count === 1 && index) return "INDEX";
+  if (index && !middle && !ring && !pinky)
+    return "INDEX";
 
-  if (count === 2 && index && middle) return "TWO";
+  if (index && middle && !ring && !pinky)
+    return "TWO";
 
-  if (count === 3 && index && middle && ring && !pinky) {
+  if (index && middle && ring && !pinky)
     return "THREE";
-  }
 
-  if (count === 4 && !thumbExtended) return "FOUR";
+  if (index && middle && ring && pinky && !thumbExtended)
+    return "FOUR";
 
-  if (count === 4 && thumbExtended) return "OPEN_PALM";
+  if (index && middle && ring && pinky && thumbExtended)
+    return "OPEN_PALM";
 
   /*
-    PRIORITY 4: VOLUME DOWN
-    Thumb must be close to middle fingertip.
-    Index, ring and pinky must be folded.
-    This prevents the index-only gesture from triggering it.
+    VOLUME DOWN
+    Requires the index, ring and pinky to be folded.
   */
   if (
-    thumbMiddleRatio < 0.38 &&
-    thumbIndexRatio > 0.65 &&
-    !index && !ring && !pinky
-  ) {
-    return "VOLUME_DOWN";
-  }
+    thumbMiddle < 0.38 &&
+    !index && !ring && !pinky &&
+    thumbIndex > 0.65
+  ) return "VOLUME_DOWN";
 
-  if (
-    count === 0 &&
-    thumbExtended
-  ) {
+  if (!index && !middle && !ring && !pinky && thumbExtended)
     return "THUMB";
-  }
 
-  if (
-    count === 0 &&
-    !thumbExtended
-  ) {
+  if (!index && !middle && !ring && !pinky && !thumbExtended)
     return "FIST";
-  }
 
-  if (
-    !index && !middle && !ring &&
-    pinky && !thumbExtended
-  ) {
+  if (!index && !middle && !ring && pinky && !thumbExtended)
     return "PINKY";
-  }
 
   return "UNKNOWN";
 }
@@ -1033,13 +871,10 @@ function sendPoseAction(gesture) {
   if (currentMode === "PRESENTATION") {
     if (gesture === "INDEX") {
       presentationNext();
-      say("Next slide.");
     } else if (gesture === "TWO") {
       presentationPrevious();
-      say("Previous slide.");
     } else if (gesture === "CONFIRM") {
       presentationStart();
-      say("Presentation started.");
     } else if (gesture === "FIST") {
       presentationExit();
     }
@@ -1054,7 +889,7 @@ function handleEarthZoom(lm, now) {
     return;
   }
 
-  const d = distance(lm[4],lm[8]);
+  const d = distance(lm[4], lm[8]);
 
   if (previousPinchDistance === null) {
     previousPinchDistance = d;
@@ -1085,7 +920,7 @@ function onResults(results) {
   canvas.width = cameraEl.videoWidth || 640;
   canvas.height = cameraEl.videoHeight || 480;
 
-  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   const landmarks =
     results.multiHandLandmarks &&
@@ -1098,12 +933,12 @@ function onResults(results) {
   }
 
   if (window.drawConnectors && window.HAND_CONNECTIONS) {
-    drawConnectors(ctx,landmarks,HAND_CONNECTIONS,{
+    drawConnectors(ctx, landmarks, HAND_CONNECTIONS, {
       color:"#35d5ff",
       lineWidth:3
     });
 
-    drawLandmarks(ctx,landmarks,{
+    drawLandmarks(ctx, landmarks, {
       color:"#42e6a4",
       lineWidth:1,
       radius:3
@@ -1111,7 +946,7 @@ function onResults(results) {
   }
 
   const gesture = classify(landmarks);
-  gestureEl.textContent = gesture.replaceAll("_"," ");
+  gestureEl.textContent = gesture.replaceAll("_", " ");
 
   const now = Date.now();
 
@@ -1126,7 +961,7 @@ function onResults(results) {
   if (!enabled) return;
 
   if (currentMode === "BROWSER" && browserTarget === "EARTH") {
-    handleEarthZoom(landmarks,now);
+    handleEarthZoom(landmarks, now);
   }
 
   if (gesture === "UNKNOWN") {
@@ -1196,7 +1031,7 @@ async function startCamera() {
 
     hands.onResults(onResults);
 
-    camera = new Camera(cameraEl,{
+    camera = new Camera(cameraEl, {
       onFrame:async () => {
         if (hands) await hands.send({image:cameraEl});
       },
@@ -1234,7 +1069,7 @@ function stopCamera() {
   enabled = false;
   resetTracking();
 
-  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   cameraStatus.textContent = "CAMERA OFF";
   stateEl.textContent = "STOPPED";
@@ -1243,46 +1078,16 @@ function stopCamera() {
   say("Camera stopped.");
 }
 
-/* BUILT-IN PRESENTATION */
-
-function updateSlide() {
-  const slide = slides[slideIndex];
-
-  document.getElementById("slideTitle").textContent = slide.title;
-  document.getElementById("slideText").textContent = slide.text;
-
-  document.getElementById("slideNumber").textContent =
-    `SLIDE ${slideIndex + 1} / ${slides.length}`;
-}
-
-function nextSlide() {
-  slideIndex = Math.min(slides.length - 1,slideIndex + 1);
-  updateSlide();
-}
-
-function previousSlide() {
-  slideIndex = Math.max(0,slideIndex - 1);
-  updateSlide();
-}
-
-function startPresentation() {
-  slideIndex = 0;
-  updateSlide();
-  say("Default presentation started.");
-}
-
 /* BUTTONS */
 
-document.getElementById("start").addEventListener("click",startCamera);
-document.getElementById("stop").addEventListener("click",stopCamera);
+document.getElementById("start").addEventListener("click", startCamera);
+document.getElementById("stop").addEventListener("click", stopCamera);
 
-document.addEventListener("visibilitychange",() => {
+document.addEventListener("visibilitychange", () => {
   if (document.hidden) resetTracking();
 });
 
-updateSlide();
-
-console.info("NEXUS AI V6.8 loaded.");
+console.info("NEXUS AI V6.9 loaded.");
 </script>
 
 </body>
