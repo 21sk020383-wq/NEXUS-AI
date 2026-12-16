@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V6.9</title>
+<title>NEXUS AI V7.0</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -179,6 +179,60 @@ input[type="url"] {
   color:white;
   font-size:14px;
 }
+.defaultSlide {
+  width:100%;
+  min-height:430px;
+  border:2px solid var(--cyan);
+  border-radius:14px;
+  background:
+    radial-gradient(circle at 50% 40%,#164a70,#071525 70%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:25px;
+}
+.defaultSlide h1 {
+  color:var(--cyan);
+  font-size:clamp(32px,5vw,60px);
+  letter-spacing:6px;
+  margin:10px;
+}
+.defaultSlide h3 {
+  color:var(--green);
+  letter-spacing:3px;
+}
+.defaultSlide p {
+  color:#d6eaf7;
+  font-size:17px;
+  line-height:1.7;
+}
+.observerStatus {
+  padding:12px;
+  border-radius:8px;
+  background:#071727;
+  color:var(--green);
+  font-size:13px;
+  line-height:1.6;
+  margin:10px 0;
+}
+.choice {
+  background:#0a2944;
+  border:1px solid #245c7d;
+  border-radius:12px;
+  padding:15px;
+  margin:10px 0;
+}
+.choice strong {
+  color:var(--cyan);
+  display:block;
+  margin-bottom:6px;
+}
+.choice p {
+  color:var(--muted);
+  font-size:13px;
+}
 footer {
   text-align:center;
   color:var(--muted);
@@ -197,7 +251,7 @@ footer {
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 6.9</small>
+    <small>GESTURE CONTROL INTERFACE 7.0</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -259,7 +313,7 @@ footer {
 
       <div class="app" onclick="openMode('PRESENTATION')">
         <strong>PRESENTATION</strong>
-        <span>Open and control your Gamma presentation</span>
+        <span>Default Slide and Link Observer</span>
       </div>
 
       <div class="app" onclick="openBrowser('OPEN_GOOGLE','GOOGLE')">
@@ -350,36 +404,54 @@ footer {
     <button onclick="goHome()">NEXUS HOME</button>
   </div>
 
+  <!-- PRESENTATION MODE -->
   <div id="presentationPanel" class="modePanel">
     <h2>PRESENTATION MODE</h2>
 
     <div class="gestureGuide">
       Index — Next slide<br>
       Two fingers — Previous slide<br>
-      OK sign — Start presentation<br>
+      OK sign — Start / Load presentation<br>
       Fist — Exit presentation
     </div>
 
-    <h2 style="margin-top:18px">PRESENTATION LINK</h2>
+    <div class="choice">
+      <strong>OPTION 1 — DEFAULT SLIDE</strong>
+      <p>Open the built-in NEXUS AI default presentation slide.</p>
+      <button class="primary" onclick="showDefaultSlide()">OPEN DEFAULT SLIDE</button>
+    </div>
 
-    <input
-      id="presentationLink"
-      type="url"
-      value="https://gamma.app/docs/Beyond-Touch-Beyond-Limits-6dzwmyh3wu2urrd"
-      placeholder="Paste your Gamma presentation link here">
+    <div class="choice">
+      <strong>OPTION 2 — LINK OBSERVER</strong>
+      <p>Paste a presentation link. Google Slides published links are automatically converted to an embed link.</p>
 
-    <button class="primary" onclick="loadPresentation()">OPEN PRESENTATION</button>
-    <button onclick="openPresentationNewTab()">OPEN IN NEW TAB</button>
+      <input
+        id="presentationLink"
+        type="url"
+        placeholder="Paste any HTTPS presentation link here">
 
-    <p id="presentationStatus" class="gestureGuide">
-      Paste your presentation link and press OPEN PRESENTATION.
-    </p>
+      <button class="primary" onclick="loadPresentation()">LOAD PRESENTATION</button>
+      <button onclick="openPresentationNewTab()">OPEN IN NEW TAB</button>
+
+      <div id="presentationStatus" class="observerStatus">
+        Waiting for a presentation link.
+      </div>
+    </div>
+
+    <div id="defaultSlide" class="defaultSlide">
+      <h3>NEXUS AI PRESENTATION</h3>
+      <h1>NEXUS AI</h1>
+      <p>BEYOND TOUCH. BEYOND LIMITS.</p>
+      <p>Gesture-Based Control Interface</p>
+      <p>Control your digital world using hand gestures.</p>
+    </div>
 
     <iframe
       id="presentationFrame"
       class="presentationFrame"
-      title="NEXUS AI Presentation"
+      title="NEXUS AI Link Observer"
       allowfullscreen
+      allow="fullscreen; autoplay"
       referrerpolicy="strict-origin-when-cross-origin"
       style="display:none">
     </iframe>
@@ -387,9 +459,10 @@ footer {
     <div class="presentationControls">
       <h2>PRESENTATION CONTROLS</h2>
       <p class="gestureGuide">
-        Use the gestures to request slide navigation.
-        If the presentation is embedded successfully, use its own slide controls
-        when required.
+        Index — Next<br>
+        Two fingers — Previous<br>
+        OK sign — Start / Load<br>
+        Fist — Exit
       </p>
 
       <button onclick="presentationPrevious()">PREVIOUS</button>
@@ -406,7 +479,7 @@ footer {
 </div>
 </main>
 
-<footer>NEXUS AI V6.9 | GESTURE-BASED CONTROL INTERFACE</footer>
+<footer>NEXUS AI V7.0 | GESTURE-BASED CONTROL INTERFACE</footer>
 
 <script>
 "use strict";
@@ -428,6 +501,9 @@ const presentationFrame =
 const presentationLink =
   document.getElementById("presentationLink");
 
+const defaultSlide =
+  document.getElementById("defaultSlide");
+
 /* STATE */
 
 let stream = null;
@@ -448,6 +524,8 @@ let zoomCooldown = 0;
 
 let videoItems = [];
 let selectedIndex = 0;
+
+let presentationType = "DEFAULT";
 
 const MUSIC_PLAYLIST =
 "https://www.youtube.com/playlist?list=PLVo2spxeidmNuClFRFMQzG0TYoacAazKr&index=1";
@@ -547,7 +625,7 @@ function openMode(mode) {
   }
 
   if (mode === "PRESENTATION") {
-    say("Paste your Gamma link or use the prefilled presentation link.");
+    say("Choose Default Slide or Link Observer.");
   }
 }
 
@@ -578,89 +656,200 @@ function openBrowser(command, mode) {
   say("Opening " + mode + ".");
 }
 
-/* LINK-BASED PRESENTATION */
+/* PRESENTATION: DEFAULT SLIDE */
+
+function showDefaultSlide() {
+  presentationType = "DEFAULT";
+
+  presentationFrame.src = "about:blank";
+  presentationFrame.style.display = "none";
+  defaultSlide.style.display = "flex";
+
+  document.getElementById("presentationStatus").textContent =
+    "Default NEXUS slide is active.";
+
+  say("Default NEXUS presentation slide opened.");
+}
+
+function hideDefaultSlide() {
+  defaultSlide.style.display = "none";
+}
+
+/* PRESENTATION: LINK OBSERVER */
+
+/*
+  Google Slides:
+  Published /pub links are converted to /pubembed.
+  Standard /edit links are converted to /embed.
+  Other HTTPS links are tried as supplied.
+*/
+
+function getPresentationEmbedURL(rawURL) {
+  const parsed = new URL(rawURL);
+
+  if (parsed.protocol !== "https:") {
+    throw new Error("Only HTTPS presentation links are supported.");
+  }
+
+  const host = parsed.hostname.toLowerCase();
+
+  if (
+    host === "docs.google.com" &&
+    parsed.pathname.includes("/presentation/")
+  ) {
+    parsed.pathname = parsed.pathname.replace(
+      /\/pub\/?$/,
+      "/pubembed"
+    );
+
+    parsed.pathname = parsed.pathname.replace(
+      /\/edit\/?$/,
+      "/embed"
+    );
+
+    parsed.searchParams.set("start", "false");
+
+    if (!parsed.searchParams.has("loop")) {
+      parsed.searchParams.set("loop", "false");
+    }
+
+    if (!parsed.searchParams.has("delayms")) {
+      parsed.searchParams.set("delayms", "3000");
+    }
+
+    return parsed.href;
+  }
+
+  return parsed.href;
+}
 
 function loadPresentation() {
-  const url = presentationLink.value.trim();
+  const rawURL = presentationLink.value.trim();
 
-  if (!url) {
+  if (!rawURL) {
     say("Paste a presentation link first.");
     return;
   }
 
-  let parsed;
+  let embedURL;
 
   try {
-    parsed = new URL(url);
-  } catch {
-    say("That presentation link is not valid.");
+    embedURL = getPresentationEmbedURL(rawURL);
+  } catch(error) {
+    document.getElementById("presentationStatus").textContent =
+      error.message;
+
+    say(error.message);
     return;
   }
 
-  if (parsed.protocol !== "https:") {
-    say("Please use a secure HTTPS presentation link.");
-    return;
-  }
+  presentationType = "LINK";
 
-  presentationFrame.src = parsed.href;
+  hideDefaultSlide();
+
   presentationFrame.style.display = "block";
+  presentationFrame.src = embedURL;
 
   document.getElementById("presentationStatus").textContent =
-    "Presentation link loaded. If the provider allows embedding, it will appear below.";
+    "Link Observer is trying to display your presentation. If the website allows embedding, it will appear here. If not, use OPEN IN NEW TAB.";
 
-  say("Loading presentation link.");
+  say("Presentation link sent to Link Observer.");
 }
 
 function openPresentationNewTab() {
-  const url = presentationLink.value.trim();
+  const rawURL = presentationLink.value.trim();
+
+  if (!rawURL) {
+    say("Paste a presentation link first.");
+    return;
+  }
 
   try {
-    const parsed = new URL(url);
+    const url = new URL(rawURL);
 
-    if (parsed.protocol !== "https:") {
-      say("Please use an HTTPS link.");
-      return;
+    if (url.protocol !== "https:") {
+      throw new Error("Use an HTTPS presentation link.");
     }
 
-    window.open(parsed.href, "_blank", "noopener");
+    window.open(url.href, "_blank", "noopener,noreferrer");
     say("Opening presentation in a new tab.");
-  } catch {
-    say("Please enter a valid presentation link.");
+  } catch(error) {
+    say(error.message || "Please enter a valid presentation link.");
   }
 }
 
+/* PRESENTATION CONTROLS */
+
 function presentationNext() {
-  sendYouTubeGestureCommand("PRESENTATION_NEXT");
-  say("Next-slide command sent.");
+  if (presentationType === "DEFAULT") {
+    say("Default slide is already displayed.");
+    return;
+  }
+
+  say("Next-slide command requested. Use the embedded presentation controls if the provider does not accept keyboard navigation.");
 }
 
 function presentationPrevious() {
-  sendYouTubeGestureCommand("PRESENTATION_PREVIOUS");
-  say("Previous-slide command sent.");
+  if (presentationType === "DEFAULT") {
+    say("Default slide is already displayed.");
+    return;
+  }
+
+  say("Previous-slide command requested. Use the embedded presentation controls if the provider does not accept keyboard navigation.");
 }
 
 function presentationStart() {
+  if (presentationType === "DEFAULT") {
+    showDefaultSlide();
+    return;
+  }
+
+  if (!presentationLink.value.trim()) {
+    say("Paste a presentation link first.");
+    return;
+  }
+
   loadPresentation();
-  say("Presentation start requested.");
 }
 
 function presentationExit() {
   presentationFrame.src = "about:blank";
   presentationFrame.style.display = "none";
+  defaultSlide.style.display = "flex";
+
+  presentationType = "DEFAULT";
+
   showMode("HOME");
   say("Presentation closed.");
 }
 
 function presentationFullscreen() {
-  if (!presentationFrame.src ||
-      presentationFrame.style.display === "none") {
-    say("Open a presentation first.");
+  const activeElement =
+    presentationType === "LINK"
+      ? presentationFrame
+      : defaultSlide;
+
+  if (
+    presentationType === "LINK" &&
+    presentationFrame.style.display === "none"
+  ) {
+    say("Load a presentation first.");
     return;
   }
 
-  presentationFrame.requestFullscreen?.().catch(() => {
-    say("Fullscreen is unavailable.");
-  });
+  if (
+    presentationType === "DEFAULT" &&
+    defaultSlide.style.display === "none"
+  ) {
+    say("Open the default slide first.");
+    return;
+  }
+
+  if (activeElement.requestFullscreen) {
+    activeElement.requestFullscreen().catch(() => {
+      say("Fullscreen is unavailable.");
+    });
+  }
 }
 
 /* YOUTUBE VIDEO LIST */
@@ -724,28 +913,16 @@ function classify(lm) {
   const thumbMiddle =
     distance(lm[4], lm[12]) / handSize;
 
-  /*
-    OK SIGN
-  */
   if (
     thumbIndex < 0.38 &&
     middle && ring && pinky
   ) return "CONFIRM";
 
-  /*
-    VOLUME UP
-    Thumb-index pinch with the other three fingers folded.
-  */
   if (
     thumbIndex < 0.38 &&
     !middle && !ring && !pinky
   ) return "VOLUME_UP";
 
-  /*
-    FINGER GESTURES
-    These are checked before volume down.
-    An extended index finger can NEVER become VOLUME_DOWN.
-  */
   if (index && !middle && !ring && !pinky)
     return "INDEX";
 
@@ -761,10 +938,6 @@ function classify(lm) {
   if (index && middle && ring && pinky && thumbExtended)
     return "OPEN_PALM";
 
-  /*
-    VOLUME DOWN
-    Requires the index, ring and pinky to be folded.
-  */
   if (
     thumbMiddle < 0.38 &&
     !index && !ring && !pinky &&
@@ -1087,7 +1260,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) resetTracking();
 });
 
-console.info("NEXUS AI V6.9 loaded.");
+console.info("NEXUS AI V7.0 loaded.");
 </script>
 
 </body>
