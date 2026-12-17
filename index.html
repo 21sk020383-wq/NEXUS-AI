@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V10.3</title>
+<title>NEXUS AI V10.4</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -60,6 +60,11 @@ button:hover{background:#176087}
 .app strong{display:block;color:var(--cyan);margin-bottom:8px}
 .app span{font-size:12px;color:var(--muted)}
 #message{min-height:42px;padding:12px;background:#071727;border-radius:8px;color:var(--green);margin-top:12px;font-size:13px}
+.zoomTracker{margin-top:10px;padding:12px;border:1px solid #245c7d;border-radius:9px;background:#071727}
+.zoomTop{display:flex;justify-content:space-between;gap:10px;color:var(--cyan);font-size:12px}
+.zoomTrack{height:10px;background:#19334a;border-radius:20px;overflow:hidden;margin:9px 0 7px}
+#zoomProgress{height:100%;width:0%;background:linear-gradient(90deg,#35d5ff,#39f0b0);border-radius:20px;transition:width .1s linear}
+#zoomHint{font-size:12px;line-height:1.5;color:var(--muted)}
 .modePanel{display:none}
 .modePanel.active{display:block}
 .gestureGuide{color:var(--muted);font-size:13px;line-height:1.8}
@@ -92,7 +97,7 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 10.3</small>
+    <small>GESTURE CONTROL INTERFACE 10.4</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -112,19 +117,35 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
     <span id="gesture">NO HAND DETECTED</span>
   </div>
 
+  <div id="zoomTracker" class="zoomTracker">
+    <div class="zoomTop">
+      <strong id="zoomLabel">EARTH ZOOM TRACKER</strong>
+      <span id="zoomPercent">0%</span>
+    </div>
+    <div class="zoomTrack">
+      <div id="zoomProgress"></div>
+    </div>
+    <div id="zoomHint">
+      In Google Earth, move thumb and index closer to zoom in or farther apart to zoom out.
+    </div>
+  </div>
+
   <button class="primary" id="start">START CAMERA</button>
   <button class="danger" id="stop">STOP CAMERA</button>
 
-  <div id="message">Start the camera and show an open palm to activate controls. Movement gestures need a 3-second hold.</div>
+  <div id="message">
+    Start the camera and show an open palm to activate controls. Movement gestures need a 3-second continuous movement.
+  </div>
 
   <h2 style="margin-top:22px">GESTURE GUIDE</h2>
   <div class="gestureGuide">
-    Open palm — Activate controls / Play-Pause<br>
-    Move thumb/index closer or apart for 3 seconds — Continuous Earth zoom<br>
+    Open palm (all 5 fingers, thumb spread) — Activate / Play-Pause<br>
+    Four fingers (thumb folded) — Right / Open presentation<br>
+    In Google Earth: move thumb/index closer or apart continuously for 3 seconds — Zoom<br>
     Index only — Up / Next slide<br>
     Two fingers — Down / Previous slide<br>
     Three fingers — Left<br>
-    Four fingers — Right<br>
+    Four fingers (thumb folded) — Right<br>
     OK sign — Select / Stop movement<br>
     Thumb only — Previous video / Track<br>
     Pinky only — Down<br>
@@ -245,7 +266,7 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
 </div>
 </main>
 
-<footer>NEXUS AI V10.3 | CONTINUOUS EARTH ZOOM</footer>
+<footer>NEXUS AI V10.4 | SMART GESTURE TRACKING</footer>
 
 <script>
 "use strict";
@@ -307,22 +328,27 @@ let browserTarget = "";
 let lastPose = "";
 let poseSince = 0;
 let poseFired = false;
-let fistLatched = false;
 
 const GESTURE_HOLD_MS = 3000;
 const MOVE_REPEAT_MS = 650;
+const EARTH_ZOOM_SAMPLE_MS = 140;
+const EARTH_ZOOM_DELTA = 0.010;
+const EARTH_ZOOM_IDLE_MS = 650;
 
 let repeatTimer = null;
 let repeatCommand = "";
 let previousPinchDistance = null;
 let earthZoomSampleDistance = null;
 let earthZoomSampleTime = 0;
-let earthZoomAnchorDistance = null;
 let earthZoomDirection = "";
 let earthZoomDirectionSince = 0;
-let earthZoomLastMotionTime = 0;
+let earthZoomLastMotionAt = 0;
 let earthZoomTimer = null;
 let earthZoomCommand = "";
+let earthZoomProgressTimer = null;
+let earthZoomProgress = 0;
+let earthZoomAnchorDistance = null;
+let earthZoomLastDelta = 0;
 let slideIndex = 0;
 let presentationType = "DEFAULT";
 let cameraStarting = false;
@@ -344,20 +370,53 @@ function stopContinuousMovement() {
   if (wasMoving) sendYouTubeGestureCommand("STOP_MOVEMENT");
 }
 
-function stopEarthZoom() {
+function updateZoomTracker(label, percent, hint) {
+  const panel = document.getElementById("zoomTracker");
+  const labelEl = document.getElementById("zoomLabel");
+  const percentEl = document.getElementById("zoomPercent");
+  const bar = document.getElementById("zoomProgress");
+  const hintEl = document.getElementById("zoomHint");
+
+  if (panel) panel.style.display =
+    currentMode === "BROWSER" && browserTarget === "EARTH" ? "block" : "none";
+
+  if (labelEl) labelEl.textContent = label;
+  if (percentEl) percentEl.textContent = Math.round(percent) + "%";
+  if (bar) bar.style.width = Math.max(0, Math.min(100, percent)) + "%";
+  if (hintEl) hintEl.textContent = hint;
+}
+
+function stopEarthZoom(showMessage = false) {
   const wasZooming = earthZoomTimer !== null || earthZoomCommand !== "";
+
   if (earthZoomTimer !== null) {
     clearInterval(earthZoomTimer);
     earthZoomTimer = null;
   }
+
+  if (earthZoomProgressTimer !== null) {
+    clearInterval(earthZoomProgressTimer);
+    earthZoomProgressTimer = null;
+  }
+
   earthZoomCommand = "";
   earthZoomDirection = "";
   earthZoomDirectionSince = 0;
+  earthZoomLastMotionAt = 0;
   earthZoomSampleDistance = null;
   earthZoomSampleTime = 0;
   earthZoomAnchorDistance = null;
-  earthZoomLastMotionTime = 0;
+  earthZoomLastDelta = 0;
+  earthZoomProgress = 0;
+
+  updateZoomTracker(
+    "EARTH ZOOM TRACKER",
+    0,
+    "Move thumb and index closer continuously for zoom in, or farther apart for zoom out. Keep moving for 3 seconds."
+  );
+
   if (wasZooming) sendYouTubeGestureCommand("STOP_MOVEMENT");
+  if (showMessage) say("Earth zoom stopped. Move thumb and index again to start another zoom.");
 }
 
 function stopAllGestureActions() {
@@ -414,6 +473,13 @@ function showMode(mode) {
   };
 
   document.getElementById(ids[mode] || "homePanel").classList.add("active");
+
+  updateZoomTracker(
+    "EARTH ZOOM TRACKER",
+    0,
+    "In Google Earth, move thumb and index closer for zoom in or farther apart for zoom out."
+  );
+
   stateEl.textContent = mode + (enabled ? " - GESTURE ACTIVE" : " MODE");
 }
 
@@ -428,9 +494,11 @@ function closeTargetAndHome() {
 
 function goHome() {
   stopContinuousMovement();
+
   if (["YOUTUBE","MUSIC","BROWSER"].includes(currentMode)) {
     sendYouTubeGestureCommand("CLOSE_TARGET");
   }
+
   browserTarget = "";
   showMode("HOME");
   say("Returned to NEXUS home.");
@@ -464,8 +532,8 @@ function openBrowser(command, mode) {
 
   document.getElementById("browserGuide").textContent =
     mode === "EARTH"
-      ? "Index — Pan up | Two fingers — Pan down | Three — Pan left | Four — Pan right | Move thumb/index closer for 3 seconds — Continuous zoom in | Move apart for 3 seconds — Continuous zoom out"
-      : "Index — Up | Two fingers — Down | Three — Left | Four — Right | OK sign — Select";
+      ? "Index — Pan up | Two — Pan down | Three — Pan left | Four fingers with thumb folded — Pan right | Open palm with thumb spread — Play/Pause is not used in Earth mode | Move thumb/index closer continuously for 3 seconds — Zoom IN | Move them apart continuously for 3 seconds — Zoom OUT. The tracker shows progress."
+      : "Index — Up | Two — Down | Three — Left | Four fingers (thumb folded) — Right | Open palm (thumb spread) — Five-finger palm | OK sign — Select";
 
   if (mode === "EARTH") {
     sendYouTubeGestureCommand("OPEN_EARTH", EARTH_URL);
@@ -494,8 +562,10 @@ function showDefaultSlide() {
   slideIndex = 0;
   renderSlide();
   defaultSlide.style.display = "flex";
+
   document.getElementById("presentationStatus").textContent =
     "Built-in NEXUS presentation is ready.";
+
   say("Default presentation opened.");
 }
 
@@ -594,31 +664,39 @@ function classify(lm) {
   const ring = extended(16, 14);
   const pinky = extended(20, 18);
 
-  const thumbExtended =
-    distance(lm[4], lm[0]) >
-    distance(lm[3], lm[0]) + handSize * 0.08;
+  // Thumb extension is measured sideways from the index knuckle.
+  // This distinguishes an open palm from four fingers with the thumb folded.
+  const thumbSideSpread = distance(lm[4], lm[5]) / handSize;
+  const thumbTipToWrist = distance(lm[4], lm[0]);
+  const thumbJointToWrist = distance(lm[3], lm[0]);
+
+  const thumbExtended = thumbSideSpread > 0.48 &&
+    thumbTipToWrist > thumbJointToWrist + handSize * 0.035;
+
+  const thumbFolded = thumbSideSpread < 0.43 ||
+    thumbTipToWrist <= thumbJointToWrist + handSize * 0.02;
 
   const thumbIndex = distance(lm[4], lm[8]) / handSize;
   const thumbMiddle = distance(lm[4], lm[12]) / handSize;
 
-  // CLOSED FIST has priority over pinch/volume recognition.
-  if (!index && !middle && !ring && !pinky && !thumbExtended) {
-    return "FIST";
-  }
+  if (!index && !middle && !ring && !pinky && thumbFolded) return "FIST";
 
+  // Open palm: all four fingers extended AND thumb clearly spread.
+  // Four fingers: all four fingers extended AND thumb folded.
+  if (index && middle && ring && pinky && thumbExtended) return "OPEN_PALM";
+  if (index && middle && ring && pinky && thumbFolded) return "FOUR";
+
+  // OK sign: thumb and index touch while middle, ring and pinky stay extended.
   if (thumbIndex < 0.32 && middle && ring && pinky) return "CONFIRM";
 
+  // Volume pinch gestures are checked after palm/four-finger detection.
   if (thumbIndex < 0.32) return "VOLUME_UP";
   if (thumbMiddle < 0.32) return "VOLUME_DOWN";
 
   if (index && !middle && !ring && !pinky) return "INDEX";
   if (index && middle && !ring && !pinky) return "TWO";
   if (index && middle && ring && !pinky) return "THREE";
-  if (index && middle && ring && pinky && !thumbExtended) return "FOUR";
-  if (index && middle && ring && pinky && thumbExtended) return "OPEN_PALM";
-
   if (!index && !middle && !ring && !pinky && thumbExtended) return "THUMB";
-  if (!index && !middle && !ring && !pinky && !thumbExtended) return "FIST";
   if (!index && !middle && !ring && pinky && !thumbExtended) return "PINKY";
 
   return "UNKNOWN";
@@ -695,73 +773,98 @@ function sendPoseAction(gesture) {
 
 function handleEarthZoom(lm, now) {
   if (currentMode !== "BROWSER" || browserTarget !== "EARTH") {
-    stopEarthZoom();
+    if (earthZoomTimer || earthZoomDirection) stopEarthZoom();
     return;
   }
 
-  // Compare thumb-index distance relative to palm size.
+  // Normalise thumb-index distance by hand size to reduce camera-distance effects.
   const handSize = Math.max(distance(lm[5], lm[17]), 0.001);
-  const currentDistance = distance(lm[4], lm[8]) / handSize;
+  const normalizedDistance = distance(lm[4], lm[8]) / handSize;
 
   if (earthZoomSampleDistance === null) {
-    earthZoomSampleDistance = currentDistance;
-    earthZoomAnchorDistance = currentDistance;
+    earthZoomSampleDistance = normalizedDistance;
+    earthZoomAnchorDistance = normalizedDistance;
     earthZoomSampleTime = now;
+
+    updateZoomTracker(
+      "EARTH ZOOM TRACKER",
+      0,
+      "Thumb-index distance is being calibrated. Move them closer for IN or farther apart for OUT."
+    );
     return;
   }
 
-  if (now - earthZoomSampleTime < 120) return;
+  if (now - earthZoomSampleTime < EARTH_ZOOM_SAMPLE_MS) return;
+
+  const delta = normalizedDistance - earthZoomSampleDistance;
+  earthZoomSampleDistance = normalizedDistance;
   earthZoomSampleTime = now;
 
-  const totalChange = currentDistance - earthZoomAnchorDistance;
   let direction = "";
 
-  // Cumulative threshold reduces sensitivity to small camera jitters.
-  if (totalChange <= -0.012) direction = "IN";
-  else if (totalChange >= 0.012) direction = "OUT";
+  if (delta <= -EARTH_ZOOM_DELTA) direction = "IN";
+  else if (delta >= EARTH_ZOOM_DELTA) direction = "OUT";
 
   if (direction) {
-    earthZoomAnchorDistance = currentDistance;
-    earthZoomSampleDistance = currentDistance;
-    earthZoomLastMotionTime = now;
+    earthZoomLastMotionAt = now;
+    earthZoomLastDelta = delta;
 
     if (direction !== earthZoomDirection) {
-      if (earthZoomTimer !== null) clearInterval(earthZoomTimer);
-      earthZoomTimer = null;
-      earthZoomCommand = "";
+      if (earthZoomTimer) stopEarthZoom();
+
       earthZoomDirection = direction;
       earthZoomDirectionSince = now;
-      say("Keep moving fingers " + (direction === "IN" ? "closer" : "apart") + " continuously for 3 seconds.");
+      earthZoomLastMotionAt = now;
+      earthZoomProgress = 0;
+
+      updateZoomTracker(
+        direction === "IN" ? "ZOOM IN — KEEP MOVING CLOSER" : "ZOOM OUT — KEEP MOVING APART",
+        0,
+        "Direction detected. Continue moving your thumb and index in the same direction for 3 seconds."
+      );
+
+      say("Zoom " + (direction === "IN" ? "IN" : "OUT") + " detected. Keep moving in that direction for 3 seconds.");
       return;
     }
 
-    if (!earthZoomTimer && now - earthZoomDirectionSince >= GESTURE_HOLD_MS) {
-      earthZoomCommand = direction === "IN" ? "ZOOM_IN" : "ZOOM_OUT";
-      sendYouTubeGestureCommand(earthZoomCommand);
+    // Progress is based on uninterrupted directional movement.
+    earthZoomProgress = Math.min(
+      100,
+      ((now - earthZoomDirectionSince) / GESTURE_HOLD_MS) * 100
+    );
 
-      earthZoomTimer = setInterval(() => {
-        if (earthZoomCommand) sendYouTubeGestureCommand(earthZoomCommand);
-      }, MOVE_REPEAT_MS);
+    updateZoomTracker(
+      direction === "IN" ? "ZOOM IN — TRACKING" : "ZOOM OUT — TRACKING",
+      earthZoomProgress,
+      "Keep moving in the same direction. Zoom repeats continuously after the 3-second tracking period."
+    );
 
-      say("Continuous Earth " + (direction === "IN" ? "zoom in" : "zoom out") + " active.");
-    }
+  } else if (earthZoomDirection && now - earthZoomLastMotionAt > EARTH_ZOOM_IDLE_MS) {
+    stopEarthZoom(true);
+    return;
   }
 
-  // Stop if the fingers have not continued moving for half a second.
-  if (earthZoomDirection && now - earthZoomLastMotionTime > 500) {
-    const wasZooming = earthZoomTimer !== null;
+  if (
+    earthZoomDirection &&
+    !earthZoomTimer &&
+    now - earthZoomDirectionSince >= GESTURE_HOLD_MS &&
+    now - earthZoomLastMotionAt <= EARTH_ZOOM_IDLE_MS
+  ) {
+    earthZoomCommand = earthZoomDirection === "IN" ? "ZOOM_IN" : "ZOOM_OUT";
 
-    if (earthZoomTimer !== null) clearInterval(earthZoomTimer);
+    sendYouTubeGestureCommand(earthZoomCommand);
 
-    earthZoomTimer = null;
-    earthZoomCommand = "";
-    earthZoomDirection = "";
-    earthZoomDirectionSince = 0;
-    earthZoomAnchorDistance = currentDistance;
-    earthZoomSampleDistance = currentDistance;
+    earthZoomTimer = setInterval(() => {
+      if (earthZoomCommand) sendYouTubeGestureCommand(earthZoomCommand);
+    }, MOVE_REPEAT_MS);
 
-    if (wasZooming) sendYouTubeGestureCommand("STOP_MOVEMENT");
-    say("Earth zoom paused. Move fingers again to zoom.");
+    updateZoomTracker(
+      earthZoomDirection === "IN" ? "CONTINUOUS ZOOM IN" : "CONTINUOUS ZOOM OUT",
+      100,
+      "Zoom is repeating. Keep moving to continue; pause your hand or reverse direction to stop/change zoom."
+    );
+
+    say("Continuous Earth zoom " + (earthZoomDirection === "IN" ? "IN" : "OUT") + " active.");
   }
 }
 
@@ -786,6 +889,7 @@ function getContinuousCommand(gesture) {
     })[gesture] || "";
   }
 
+  // Linked presentations: these gestures move the highlighted page item.
   if (currentMode === "PRESENTATION" && presentationType === "LINK") {
     return ({
       THUMB:"MOVE_UP",
@@ -802,6 +906,7 @@ function startSlowMovement(command) {
   stopContinuousMovement();
   repeatCommand = command;
 
+  // First movement step happens after the 3-second hold.
   sendYouTubeGestureCommand(command);
 
   repeatTimer = setInterval(() => {
@@ -834,6 +939,7 @@ function onResults(results) {
     drawConnectors(ctx, lm, window.HAND_CONNECTIONS, {
       color:"#35d5ff", lineWidth:3
     });
+
     drawLandmarks(ctx, lm, {
       color:"#42e6a4", lineWidth:1, radius:3
     });
@@ -843,6 +949,7 @@ function onResults(results) {
   const gesture = classify(lm);
   gestureEl.textContent = gesture.replaceAll("_", " ");
 
+  // Earth zoom is distance-based, so check it on every camera frame.
   handleEarthZoom(lm, now);
 
   if (gesture === "UNKNOWN") {
@@ -850,6 +957,7 @@ function onResults(results) {
     return;
   }
 
+  // A changed pose immediately stops any previous continuous movement.
   if (gesture !== lastPose) {
     resetTracking();
     lastPose = gesture;
@@ -857,18 +965,18 @@ function onResults(results) {
     return;
   }
 
-  // Fist closes the current process once, then stays latched until released.
-  if (gesture !== "FIST") fistLatched = false;
-
+  // Fist closes the current process in every non-HOME mode.
   if (gesture === "FIST") {
-    if (!fistLatched) {
-      fistLatched = true;
+    if (!poseFired) {
+      poseFired = true;
+
       if (currentMode !== "HOME") closeTargetAndHome();
       else say("You are already at NEXUS HOME.");
     }
     return;
   }
 
+  // Activation is immediate and does not use the movement hold timer.
   if (!enabled) {
     if (gesture === "OPEN_PALM" && !poseFired) {
       enabled = true;
@@ -879,14 +987,15 @@ function onResults(results) {
     return;
   }
 
+  // Confirm is immediate.
   if (gesture === "CONFIRM") {
     if (!poseFired) {
       poseFired = true;
 
       if (currentMode === "BROWSER" && browserTarget === "EARTH") {
-        stopEarthZoom();
         stopContinuousMovement();
-        say("Earth movement stopped.");
+        stopEarthZoom(true);
+        say("Earth movement and zoom stopped.");
       } else {
         sendPoseAction(gesture);
       }
@@ -894,6 +1003,7 @@ function onResults(results) {
     return;
   }
 
+  // Directional/repeating movement gestures need an uninterrupted 3-second hold.
   const movement = getContinuousCommand(gesture);
 
   if (movement) {
@@ -904,6 +1014,7 @@ function onResults(results) {
     return;
   }
 
+  // One-shot actions run once as soon as the pose is stable.
   if (!poseFired) {
     poseFired = true;
     sendPoseAction(gesture);
@@ -971,6 +1082,7 @@ async function startCamera() {
     stream = null;
     cameraEl.srcObject = null;
     cameraStatus.textContent = "CAMERA OFF";
+
   } finally {
     cameraStarting = false;
   }
@@ -1006,14 +1118,11 @@ document.getElementById("start").addEventListener("click", startCamera);
 document.getElementById("stop").addEventListener("click", stopCamera);
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    resetTracking();
-    stopEarthZoom();
-  }
+  if (document.hidden) resetTracking();
 });
 
 renderSlide();
-console.info("NEXUS AI V10.3 loaded.");
+console.info("NEXUS AI V10.4 loaded.");
 </script>
 </body>
 </html>
