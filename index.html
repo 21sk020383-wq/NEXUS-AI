@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V10.1</title>
+<title>NEXUS AI V10.2</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -92,7 +92,7 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 10.1</small>
+    <small>GESTURE CONTROL INTERFACE 10.2</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -128,7 +128,7 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
     OK sign — Select / Stop movement<br>
     Thumb only — Previous video / Track<br>
     Pinky only — Down<br>
-    Fist — Exit / Close target
+    Fist — STOP all gesture actions
   </div>
 </section>
 
@@ -245,7 +245,7 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
 </div>
 </main>
 
-<footer>NEXUS AI V10.1 | SLOW GESTURE CONTROL INTERFACE</footer>
+<footer>NEXUS AI V10.2 | STOP GESTURE CONTROL INTERFACE</footer>
 
 <script>
 "use strict";
@@ -337,6 +337,14 @@ function stopContinuousMovement() {
   if (wasMoving) {
     sendYouTubeGestureCommand("STOP_MOVEMENT");
   }
+}
+
+function stopAllGestureActions() {
+  stopContinuousMovement();
+  // Tell the extension/page bridge to cancel any active movement.
+  sendYouTubeGestureCommand("STOP_MOVEMENT");
+  poseFired = true;
+  say("STOP activated. Movement and repeated actions are stopped. Release the fist before using another gesture.");
 }
 
 function resetTracking() {
@@ -571,6 +579,12 @@ function classify(lm) {
   const thumbIndex = distance(lm[4], lm[8]) / handSize;
   const thumbMiddle = distance(lm[4], lm[12]) / handSize;
 
+  // CLOSED FIST has priority over pinch/volume recognition.
+  // This prevents a curled hand from accidentally opening Music or Canva.
+  if (!index && !middle && !ring && !pinky && !thumbExtended) {
+    return "FIST";
+  }
+
   // CONFIRM: OK sign, with the other three fingers extended.
   if (thumbIndex < 0.32 && middle && ring && pinky) {
     return "CONFIRM";
@@ -614,7 +628,7 @@ function sendPoseAction(gesture) {
     };
 
     if (commands[gesture]) sendYouTubeGestureCommand(commands[gesture]);
-    else if (gesture === "FIST") closeTargetAndHome();
+    else if (gesture === "FIST") stopAllGestureActions();
     return;
   }
 
@@ -641,7 +655,7 @@ function sendPoseAction(gesture) {
     };
 
     if (commands[gesture]) sendYouTubeGestureCommand(commands[gesture]);
-    else if (gesture === "FIST") closeTargetAndHome();
+    else if (gesture === "FIST") stopAllGestureActions();
     return;
   }
 
@@ -656,7 +670,7 @@ function sendPoseAction(gesture) {
         presentationStart();
       }
     }
-    else if (gesture === "FIST") presentationExit();
+    else if (gesture === "FIST") stopAllGestureActions();
   }
 }
 
@@ -786,6 +800,13 @@ function onResults(results) {
     resetTracking();
     lastPose = gesture;
     poseSince = now;
+    return;
+  }
+
+  // Fist is a dedicated STOP gesture in every mode. It is one-shot and
+  // remains latched until the user changes/releases the pose.
+  if (gesture === "FIST") {
+    if (!poseFired) stopAllGestureActions();
     return;
   }
 
@@ -933,7 +954,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 renderSlide();
-console.info("NEXUS AI V10.1 loaded.");
+console.info("NEXUS AI V10.2 loaded.");
 </script>
 </body>
 </html>
