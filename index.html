@@ -4,58 +4,31 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V10.4</title>
-
+<title>NEXUS AI V10.5</title>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script> 
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
-
 <style>
-:root {
-  --bg:#06101f;--panel:#101f35;--line:#1c668b;
-  --cyan:#35d5ff;--green:#39f0b0;--white:#eaf8ff;
-  --muted:#8da9bd;
-}
+:root{--bg:#06101f;--panel:#101f35;--line:#1c668b;--cyan:#35d5ff;--green:#39f0b0;--white:#eaf8ff;--muted:#8da9bd}
 *{box-sizing:border-box}
-body{
-  margin:0;background:radial-gradient(circle at top,#102b49,#06101f 65%);
-  color:var(--white);font-family:Arial,sans-serif;min-height:100vh
-}
-header{
-  padding:18px 24px;border-bottom:1px solid var(--line);
-  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap
-}
+body{margin:0;background:radial-gradient(circle at top,#102b49,#06101f 65%);color:var(--white);font-family:Arial,sans-serif;min-height:100vh}
+header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .logo{color:var(--cyan);font-size:27px;font-weight:bold;letter-spacing:4px}
 header small{color:var(--muted)}
 main{max-width:1500px;margin:auto;padding:22px}
 .layout{display:grid;grid-template-columns:minmax(300px,1fr) minmax(300px,1fr);gap:20px}
-.panel{
-  background:rgba(16,31,53,.94);border:1px solid var(--line);
-  border-radius:16px;padding:18px;box-shadow:0 0 22px #001c35;min-width:0
-}
+.panel{background:rgba(16,31,53,.94);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 0 22px #001c35;min-width:0}
 h2{color:var(--cyan);font-size:17px;letter-spacing:2px;margin-top:0}
-.cameraBox{
-  position:relative;width:100%;aspect-ratio:4/3;background:#020812;
-  border:1px solid #23678b;border-radius:12px;overflow:hidden
-}
-#camera,#overlay{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
-  transform:scaleX(-1)
-}
+.cameraBox{position:relative;width:100%;aspect-ratio:4/3;background:#020812;border:1px solid #23678b;border-radius:12px;overflow:hidden}
+#camera,#overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #overlay{pointer-events:none}
 .status{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:13px 0;color:var(--green);font-size:13px}
-button{
-  background:#103b59;border:1px solid var(--cyan);color:white;
-  padding:12px 16px;border-radius:8px;cursor:pointer;font-weight:bold;margin:4px
-}
+button{background:#103b59;border:1px solid var(--cyan);color:white;padding:12px 16px;border-radius:8px;cursor:pointer;font-weight:bold;margin:4px}
 button:hover{background:#176087}
 .primary{background:#08749a}
 .danger{border-color:#ff7180;color:#ffb4bd}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.app{
-  min-height:105px;background:#0a2944;border:1px solid #245c7d;
-  border-radius:12px;padding:15px;cursor:pointer
-}
+.app{min-height:105px;background:#0a2944;border:1px solid #245c7d;border-radius:12px;padding:15px;cursor:pointer}
 .app:hover{border-color:var(--cyan)}
 .app strong{display:block;color:var(--cyan);margin-bottom:8px}
 .app span{font-size:12px;color:var(--muted)}
@@ -65,21 +38,12 @@ button:hover{background:#176087}
 .zoomTrack{height:10px;background:#19334a;border-radius:20px;overflow:hidden;margin:9px 0 7px}
 #zoomProgress{height:100%;width:0%;background:linear-gradient(90deg,#35d5ff,#39f0b0);border-radius:20px;transition:width .1s linear}
 #zoomHint{font-size:12px;line-height:1.5;color:var(--muted)}
-.modePanel{display:none}
-.modePanel.active{display:block}
+.modePanel{display:none}.modePanel.active{display:block}
 .gestureGuide{color:var(--muted);font-size:13px;line-height:1.8}
 .presentationControls{margin-top:12px;padding:12px;border:1px solid #245c7d;border-radius:10px;background:#071727}
 .presentationControls button{min-width:110px}
-input[type="url"]{
-  width:100%;padding:13px;margin:8px 0;border:1px solid var(--cyan);
-  border-radius:8px;background:#071727;color:white;font-size:14px
-}
-.defaultSlide{
-  width:100%;min-height:430px;border:2px solid var(--cyan);border-radius:14px;
-  background:radial-gradient(circle at 50% 40%,#164a70,#071525 70%);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  text-align:center;padding:25px
-}
+input[type="url"]{width:100%;padding:13px;margin:8px 0;border:1px solid var(--cyan);border-radius:8px;background:#071727;color:white;font-size:14px}
+.defaultSlide{width:100%;min-height:430px;border:2px solid var(--cyan);border-radius:14px;background:radial-gradient(circle at 50% 40%,#164a70,#071525 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:25px}
 .defaultSlide h1{color:var(--cyan);font-size:clamp(32px,5vw,60px);letter-spacing:6px;margin:10px}
 .defaultSlide h3{color:var(--green);letter-spacing:3px}
 .defaultSlide p{color:#d6eaf7;font-size:17px;line-height:1.7}
@@ -92,1037 +56,455 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
 @media(max-width:800px){.layout{grid-template-columns:1fr}}
 </style>
 </head>
-
 <body>
 <header>
-  <div>
-    <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 10.4</small>
-  </div>
-  <div id="state">SYSTEM STANDBY</div>
+<div><div class="logo">NEXUS AI</div><small>GESTURE CONTROL INTERFACE 10.5</small></div>
+<div id="state">SYSTEM STANDBY</div>
 </header>
-
-<main>
-<div class="layout">
-
+<main><div class="layout">
 <section class="panel">
-  <h2>CAMERA CONTROL CENTRE</h2>
-  <div class="cameraBox">
-    <video id="camera" autoplay playsinline muted></video>
-    <canvas id="overlay"></canvas>
-  </div>
-
-  <div class="status">
-    <span id="cameraStatus">CAMERA OFF</span>
-    <span id="gesture">NO HAND DETECTED</span>
-  </div>
-
-  <div id="zoomTracker" class="zoomTracker">
-    <div class="zoomTop">
-      <strong id="zoomLabel">EARTH ZOOM TRACKER</strong>
-      <span id="zoomPercent">0%</span>
-    </div>
-    <div class="zoomTrack">
-      <div id="zoomProgress"></div>
-    </div>
-    <div id="zoomHint">
-      In Google Earth, move thumb and index closer to zoom in or farther apart to zoom out.
-    </div>
-  </div>
-
-  <button class="primary" id="start">START CAMERA</button>
-  <button class="danger" id="stop">STOP CAMERA</button>
-
-  <div id="message">
-    Start the camera and show an open palm to activate controls. Movement gestures need a 3-second continuous movement.
-  </div>
-
-  <h2 style="margin-top:22px">GESTURE GUIDE</h2>
-  <div class="gestureGuide">
-    Open palm (all 5 fingers, thumb spread) — Activate / Play-Pause<br>
-    Four fingers (thumb folded) — Right / Open presentation<br>
-    In Google Earth: move thumb/index closer or apart continuously for 3 seconds — Zoom<br>
-    Index only — Up / Next slide<br>
-    Two fingers — Down / Previous slide<br>
-    Three fingers — Left<br>
-    Four fingers (thumb folded) — Right<br>
-    OK sign — Select / Stop movement<br>
-    Thumb only — Previous video / Track<br>
-    Pinky only — Down<br>
-    Fist — Close current process and return HOME
-  </div>
-</section>
-
-<section class="panel">
-  <h2>NEXUS CONTROL CENTRE</h2>
-
-  <div id="homePanel" class="modePanel active">
-    <div class="grid">
-      <div class="app" onclick="openMode('YOUTUBE')"><strong>YOUTUBE</strong><span>Browse and control videos</span></div>
-      <div class="app" onclick="openMode('MUSIC')"><strong>MUSIC MODE</strong><span>Control your music playlist</span></div>
-      <div class="app" onclick="openMode('PRESENTATION')"><strong>PRESENTATION</strong><span>Default Slide and Link Observer</span></div>
-      <div class="app" onclick="openBrowser('OPEN_GOOGLE','GOOGLE')"><strong>GOOGLE</strong><span>Navigate search results</span></div>
-      <div class="app" onclick="openBrowser('OPEN_CANVA','CANVA')"><strong>CANVA</strong><span>Navigate designs and templates</span></div>
-      <div class="app" onclick="openBrowser('OPEN_EARTH','EARTH')"><strong>GOOGLE EARTH</strong><span>Explore your 3D Earth location</span></div>
-    </div>
-  </div>
-
-  <div id="youtubePanel" class="modePanel">
-    <h2>YOUTUBE GESTURE MODE</h2>
-    <p class="gestureGuide">
-      Index — Up | Pinky — Down<br>
-      Three — Left | Four — Right<br>
-      Two — Next video | Thumb — Previous video<br>
-      Open palm — Play/Pause | OK — Select
-    </p>
-    <button onclick="sendYouTubeGestureCommand('LIST')">REFRESH VIDEO LIST</button>
-    <button onclick="sendYouTubeGestureCommand('TOGGLE_PLAY')">PLAY / PAUSE</button>
-    <button onclick="sendYouTubeGestureCommand('SEEK_BACK')">BACK 5 SECONDS</button>
-    <button onclick="sendYouTubeGestureCommand('SEEK_FORWARD')">FORWARD 5 SECONDS</button>
-    <button onclick="sendYouTubeGestureCommand('VOLUME_UP')">VOLUME UP</button>
-    <button onclick="sendYouTubeGestureCommand('VOLUME_DOWN')">VOLUME DOWN</button>
-    <button onclick="sendYouTubeGestureCommand('NEXT')">NEXT VIDEO</button>
-    <button onclick="sendYouTubeGestureCommand('PREVIOUS')">PREVIOUS VIDEO</button>
-    <button onclick="closeTargetAndHome()" class="danger">CLOSE YOUTUBE</button>
-    <button onclick="goHome()">NEXUS HOME</button>
-  </div>
-
-  <div id="musicPanel" class="modePanel">
-    <h2>MUSIC MODE</h2>
-    <p class="gestureGuide">
-      Two fingers — Next track<br>
-      Thumb only — Previous track<br>
-      Thumb + index pinch — Volume up<br>
-      Thumb + middle pinch — Volume down<br>
-      Open palm — Play / Pause
-    </p>
-    <button onclick="openMusicPlaylist()">OPEN MUSIC PLAYLIST</button>
-    <button onclick="sendYouTubeGestureCommand('TOGGLE_PLAY')">PLAY / PAUSE</button>
-    <button onclick="sendYouTubeGestureCommand('NEXT')">NEXT TRACK</button>
-    <button onclick="sendYouTubeGestureCommand('PREVIOUS')">PREVIOUS TRACK</button>
-    <button onclick="sendYouTubeGestureCommand('VOLUME_UP')">VOLUME UP</button>
-    <button onclick="sendYouTubeGestureCommand('VOLUME_DOWN')">VOLUME DOWN</button>
-    <button onclick="closeTargetAndHome()" class="danger">CLOSE MUSIC</button>
-    <button onclick="goHome()">NEXUS HOME</button>
-  </div>
-
-  <div id="browserPanel" class="modePanel">
-    <h2 id="browserTitle">BROWSER MODE</h2>
-    <p class="gestureGuide" id="browserGuide"></p>
-    <button onclick="sendYouTubeGestureCommand('MOVE_LEFT')">MOVE LEFT</button>
-    <button onclick="sendYouTubeGestureCommand('MOVE_RIGHT')">MOVE RIGHT</button>
-    <button onclick="sendYouTubeGestureCommand('MOVE_UP')">MOVE UP</button>
-    <button onclick="sendYouTubeGestureCommand('MOVE_DOWN')">MOVE DOWN</button>
-    <button onclick="sendYouTubeGestureCommand('ZOOM_IN')">ZOOM IN</button>
-    <button onclick="sendYouTubeGestureCommand('ZOOM_OUT')">ZOOM OUT</button>
-    <button onclick="sendYouTubeGestureCommand('SELECT')">SELECT</button>
-    <button onclick="closeTargetAndHome()" class="danger">CLOSE WEBSITE</button>
-    <button onclick="goHome()">NEXUS HOME</button>
-  </div>
-
-  <div id="presentationPanel" class="modePanel">
-    <h2>PRESENTATION MODE</h2>
-    <div class="gestureGuide">
-      Index — Next slide (immediate)<br>
-      Two fingers — Previous slide (immediate)<br>
-      Thumb / Pinky / Three / Four — Slow movement in linked presentations after a 3-second hold<br>
-      OK sign — Start / Confirm (immediate)<br>
-      Fist — Exit
-    </div>
-
-    <div class="choice">
-      <strong>OPTION 1 — DEFAULT SLIDES</strong>
-      <p>Use the built-in five-slide NEXUS AI presentation.</p>
-      <button class="primary" onclick="showDefaultSlide()">OPEN DEFAULT SLIDES</button>
-    </div>
-
-    <div class="choice">
-      <strong>OPTION 2 — LINK OBSERVER</strong>
-      <p>Paste an HTTPS presentation link. It opens beside NEXUS for gesture control where supported.</p>
-      <input id="presentationLink" type="url" placeholder="Paste an HTTPS presentation link">
-      <button class="primary" onclick="loadPresentation()">OPEN PRESENTATION LINK</button>
-      <div id="presentationStatus" class="observerStatus">Waiting for a presentation link.</div>
-    </div>
-
-    <div id="defaultSlide" class="defaultSlide">
-      <h3 id="slideKicker">NEXUS AI PRESENTATION</h3>
-      <h1 id="slideTitle">NEXUS AI</h1>
-      <p id="slideSubtitle">BEYOND TOUCH. BEYOND LIMITS.</p>
-      <p id="slideBody">Control your digital world using hand gestures.</p>
-      <div class="slideCount" id="slideCount">SLIDE 1 / 5</div>
-    </div>
-
-    <div class="presentationControls">
-      <h2>PRESENTATION CONTROLS</h2>
-      <button onclick="presentationPrevious()">PREVIOUS</button>
-      <button onclick="presentationNext()">NEXT</button>
-      <button onclick="presentationStart()">START</button>
-      <button onclick="presentationExit()" class="danger">EXIT</button>
-      <button onclick="presentationFullscreen()">FULLSCREEN</button>
-    </div>
-    <button onclick="goHome()">NEXUS HOME</button>
-  </div>
-</section>
+<h2>CAMERA CONTROL CENTRE</h2>
+<div class="cameraBox"><video id="camera" autoplay playsinline muted></video><canvas id="overlay"></canvas></div>
+<div class="status"><span id="cameraStatus">CAMERA OFF</span><span id="gesture">NO HAND DETECTED</span></div>
+<div id="zoomTracker" class="zoomTracker">
+<div class="zoomTop"><strong id="zoomLabel">EARTH ZOOM TRACKER</strong><span id="zoomPercent">0%</span></div>
+<div class="zoomTrack"><div id="zoomProgress"></div></div>
+<div id="zoomHint">Google Earth: thumbs up = zoom IN; thumbs down = zoom OUT. Hold for 3 seconds.</div>
 </div>
-</main>
-
-<footer>NEXUS AI V10.4 | SMART GESTURE TRACKING</footer>
-
+<button class="primary" id="start">START CAMERA</button>
+<button class="danger" id="stop">STOP CAMERA</button>
+<div id="message">Start the camera and show an open palm to activate controls. Movement gestures need a 3-second continuous movement.</div>
+<h2 style="margin-top:22px">GESTURE GUIDE</h2>
+<div class="gestureGuide">
+Open palm (all 5 fingers, thumb spread) — Activate / Play-Pause<br>
+Four fingers (thumb folded) — Right / Open presentation<br>
+Google Earth: thumbs up — Zoom IN | thumbs down — Zoom OUT (hold 3 seconds)<br>
+Index only — Up / Next slide<br>
+Two fingers — Down / Previous slide<br>
+Three fingers — Left<br>
+Four fingers (thumb folded) — Right<br>
+OK sign — Select / Stop movement<br>
+Thumb only — Previous video / Track<br>
+Pinky only — Down<br>
+Fist — Close current process and return HOME
+</div>
+</section>
+<section class="panel">
+<h2>NEXUS CONTROL CENTRE</h2>
+<div id="homePanel" class="modePanel active"><div class="grid">
+<div class="app" onclick="openMode('YOUTUBE')"><strong>YOUTUBE</strong><span>Browse and control videos</span></div>
+<div class="app" onclick="openMode('MUSIC')"><strong>MUSIC MODE</strong><span>Control your music playlist</span></div>
+<div class="app" onclick="openMode('PRESENTATION')"><strong>PRESENTATION</strong><span>Default Slide and Link Observer</span></div>
+<div class="app" onclick="openBrowser('OPEN_GOOGLE','GOOGLE')"><strong>GOOGLE</strong><span>Navigate search results</span></div>
+<div class="app" onclick="openBrowser('OPEN_CANVA','CANVA')"><strong>CANVA</strong><span>Navigate designs and templates</span></div>
+<div class="app" onclick="openBrowser('OPEN_EARTH','EARTH')"><strong>GOOGLE EARTH</strong><span>Explore your 3D Earth location</span></div>
+</div></div>
+<div id="youtubePanel" class="modePanel">
+<h2>YOUTUBE GESTURE MODE</h2>
+<p class="gestureGuide">Index — Up | Pinky — Down<br>Three — Left | Four — Right<br>Two — Next video | Thumb — Previous video<br>Open palm — Play/Pause | OK — Select</p>
+<button onclick="sendYouTubeGestureCommand('LIST')">REFRESH VIDEO LIST</button>
+<button onclick="sendYouTubeGestureCommand('TOGGLE_PLAY')">PLAY / PAUSE</button>
+<button onclick="sendYouTubeGestureCommand('SEEK_BACK')">BACK 5 SECONDS</button>
+<button onclick="sendYouTubeGestureCommand('SEEK_FORWARD')">FORWARD 5 SECONDS</button>
+<button onclick="sendYouTubeGestureCommand('VOLUME_UP')">VOLUME UP</button>
+<button onclick="sendYouTubeGestureCommand('VOLUME_DOWN')">VOLUME DOWN</button>
+<button onclick="sendYouTubeGestureCommand('NEXT')">NEXT VIDEO</button>
+<button onclick="sendYouTubeGestureCommand('PREVIOUS')">PREVIOUS VIDEO</button>
+<button onclick="closeTargetAndHome()" class="danger">CLOSE YOUTUBE</button>
+<button onclick="goHome()">NEXUS HOME</button>
+</div>
+<div id="musicPanel" class="modePanel">
+<h2>MUSIC MODE</h2>
+<p class="gestureGuide">Two fingers — Next track<br>Thumb only — Previous track<br>Thumb + index pinch — Volume up<br>Thumb + middle pinch — Volume down<br>Open palm — Play / Pause</p>
+<button onclick="openMusicPlaylist()">OPEN MUSIC PLAYLIST</button>
+<button onclick="sendYouTubeGestureCommand('TOGGLE_PLAY')">PLAY / PAUSE</button>
+<button onclick="sendYouTubeGestureCommand('NEXT')">NEXT TRACK</button>
+<button onclick="sendYouTubeGestureCommand('PREVIOUS')">PREVIOUS TRACK</button>
+<button onclick="sendYouTubeGestureCommand('VOLUME_UP')">VOLUME UP</button>
+<button onclick="sendYouTubeGestureCommand('VOLUME_DOWN')">VOLUME DOWN</button>
+<button onclick="closeTargetAndHome()" class="danger">CLOSE MUSIC</button>
+<button onclick="goHome()">NEXUS HOME</button>
+</div>
+<div id="browserPanel" class="modePanel">
+<h2 id="browserTitle">BROWSER MODE</h2>
+<p class="gestureGuide" id="browserGuide"></p>
+<button onclick="sendYouTubeGestureCommand('MOVE_LEFT')">MOVE LEFT</button>
+<button onclick="sendYouTubeGestureCommand('MOVE_RIGHT')">MOVE RIGHT</button>
+<button onclick="sendYouTubeGestureCommand('MOVE_UP')">MOVE UP</button>
+<button onclick="sendYouTubeGestureCommand('MOVE_DOWN')">MOVE DOWN</button>
+<button onclick="sendYouTubeGestureCommand('ZOOM_IN')">ZOOM IN</button>
+<button onclick="sendYouTubeGestureCommand('ZOOM_OUT')">ZOOM OUT</button>
+<button onclick="sendYouTubeGestureCommand('SELECT')">SELECT</button>
+<button onclick="closeTargetAndHome()" class="danger">CLOSE WEBSITE</button>
+<button onclick="goHome()">NEXUS HOME</button>
+</div>
+<div id="presentationPanel" class="modePanel">
+<h2>PRESENTATION MODE</h2>
+<div class="gestureGuide">Index — Next slide (immediate)<br>Two fingers — Previous slide (immediate)<br>Thumb / Pinky / Three / Four — Slow movement in linked presentations after a 3-second hold<br>OK sign — Start / Confirm (immediate)<br>Fist — Exit</div>
+<div class="choice"><strong>OPTION 1 — DEFAULT SLIDES</strong><p>Use the built-in five-slide NEXUS AI presentation.</p><button class="primary" onclick="showDefaultSlide()">OPEN DEFAULT SLIDES</button></div>
+<div class="choice"><strong>OPTION 2 — LINK OBSERVER</strong><p>Paste an HTTPS presentation link. It opens beside NEXUS for gesture control where supported.</p><input id="presentationLink" type="url" placeholder="Paste an HTTPS presentation link"><button class="primary" onclick="loadPresentation()">OPEN PRESENTATION LINK</button><div id="presentationStatus" class="observerStatus">Waiting for a presentation link.</div></div>
+<div id="defaultSlide" class="defaultSlide">
+<h3 id="slideKicker">NEXUS AI PRESENTATION</h3><h1 id="slideTitle">NEXUS AI</h1><p id="slideSubtitle">BEYOND TOUCH. BEYOND LIMITS.</p><p id="slideBody">Control your digital world using hand gestures.</p><div class="slideCount" id="slideCount">SLIDE 1 / 5</div>
+</div>
+<div class="presentationControls"><h2>PRESENTATION CONTROLS</h2>
+<button onclick="presentationPrevious()">PREVIOUS</button><button onclick="presentationNext()">NEXT</button><button onclick="presentationStart()">START</button><button onclick="presentationExit()" class="danger">EXIT</button><button onclick="presentationFullscreen()">FULLSCREEN</button>
+</div>
+<button onclick="goHome()">NEXUS HOME</button>
+</div>
+</section></div></main>
+<footer>NEXUS AI V10.5 | SMART GESTURE TRACKING</footer>
 <script>
 "use strict";
-
-const cameraEl = document.getElementById("camera");
-const canvas = document.getElementById("overlay");
-const ctx = canvas.getContext("2d");
-const stateEl = document.getElementById("state");
-const gestureEl = document.getElementById("gesture");
-const cameraStatus = document.getElementById("cameraStatus");
-const messageEl = document.getElementById("message");
-const defaultSlide = document.getElementById("defaultSlide");
-
-const EARTH_URL =
-"https://earth.google.com/web/@-82.61591024,49.65614886,-25264.55067659a,54314753.49065782d,35y,-0h,0t,0r/data=CgRCAggBOgMKATBCAggA";
-
-const MUSIC_PLAYLIST =
-"https://www.youtube.com/playlist?list=PLVo2spxeidmNuClFRFMQzG0TYoacAazKr&index=1";
-
-const slides = [
-  {
-    kicker:"NEXUS AI PRESENTATION",
-    title:"NEXUS AI",
-    subtitle:"BEYOND TOUCH. BEYOND LIMITS.",
-    body:"Control your digital world using hand gestures."
-  },
-  {
-    kicker:"INTRODUCTION",
-    title:"WHAT IS NEXUS?",
-    subtitle:"A GESTURE-BASED INTERFACE",
-    body:"NEXUS AI uses a camera and hand tracking to control supported websites without relying on a mouse."
-  },
-  {
-    kicker:"HOW IT WORKS",
-    title:"HAND TRACKING",
-    subtitle:"CAMERA + AI + GESTURES",
-    body:"The camera captures hand movements. MediaPipe detects hand landmarks, and NEXUS maps recognised gestures to commands."
-  },
-  {
-    kicker:"FEATURES",
-    title:"ONE HAND. MANY CONTROLS.",
-    subtitle:"YOUTUBE • MUSIC • EARTH • WEB",
-    body:"Navigate supported pages, control media, explore Google Earth and move through presentations using gestures."
-  },
-  {
-    kicker:"THE FUTURE",
-    title:"BEYOND TOUCH",
-    subtitle:"A NEW WAY TO INTERACT",
-    body:"NEXUS AI demonstrates how natural hand movements can make digital interaction more accessible and intuitive."
-  }
+const cameraEl=document.getElementById("camera");
+const canvas=document.getElementById("overlay");
+const ctx=canvas.getContext("2d");
+const stateEl=document.getElementById("state");
+const gestureEl=document.getElementById("gesture");
+const cameraStatus=document.getElementById("cameraStatus");
+const messageEl=document.getElementById("message");
+const defaultSlide=document.getElementById("defaultSlide");
+const EARTH_URL="https://earth.google.com/web/@-82.61591024,49.65614886,-25264.55067659a,54314753.49065782d,35y,-0h,0t,0r/data=CgRCAggBOgMKATBCAggA";
+const MUSIC_PLAYLIST="https://www.youtube.com/playlist?list=PLVo2spxeidmNuClFRFMQzG0TYoacAazKr&index=1";
+const slides=[
+{kicker:"NEXUS AI PRESENTATION",title:"NEXUS AI",subtitle:"BEYOND TOUCH. BEYOND LIMITS.",body:"Control your digital world using hand gestures."},
+{kicker:"INTRODUCTION",title:"WHAT IS NEXUS?",subtitle:"A GESTURE-BASED INTERFACE",body:"NEXUS AI uses a camera and hand tracking to control supported websites without relying on a mouse."},
+{kicker:"HOW IT WORKS",title:"HAND TRACKING",subtitle:"CAMERA + AI + GESTURES",body:"The camera captures hand movements. MediaPipe detects hand landmarks, and NEXUS maps recognised gestures to commands."},
+{kicker:"FEATURES",title:"ONE HAND. MANY CONTROLS.",subtitle:"YOUTUBE • MUSIC • EARTH • WEB",body:"Navigate supported pages, control media, explore Google Earth and move through presentations using gestures."},
+{kicker:"THE FUTURE",title:"BEYOND TOUCH",subtitle:"A NEW WAY TO INTERACT",body:"NEXUS AI demonstrates how natural hand movements can make digital interaction more accessible and intuitive."}
 ];
+let stream=null,hands=null,camera=null,enabled=false,currentMode="HOME",browserTarget="",lastPose="",poseSince=0,poseFired=false;
+const GESTURE_HOLD_MS=3000,MOVE_REPEAT_MS=650;
+let repeatTimer=null,repeatCommand="",previousPinchDistance=null;
+let earthZoomDirection="",earthZoomDirectionSince=0,earthZoomTimer=null,earthZoomCommand="",earthZoomProgress=0;
+let slideIndex=0,presentationType="DEFAULT",cameraStarting=false;
 
-let stream = null;
-let hands = null;
-let camera = null;
-let enabled = false;
-let currentMode = "HOME";
-let browserTarget = "";
-let lastPose = "";
-let poseSince = 0;
-let poseFired = false;
-
-const GESTURE_HOLD_MS = 3000;
-const MOVE_REPEAT_MS = 650;
-const EARTH_ZOOM_SAMPLE_MS = 140;
-const EARTH_ZOOM_DELTA = 0.010;
-const EARTH_ZOOM_IDLE_MS = 650;
-
-let repeatTimer = null;
-let repeatCommand = "";
-let previousPinchDistance = null;
-let earthZoomSampleDistance = null;
-let earthZoomSampleTime = 0;
-let earthZoomDirection = "";
-let earthZoomDirectionSince = 0;
-let earthZoomLastMotionAt = 0;
-let earthZoomTimer = null;
-let earthZoomCommand = "";
-let earthZoomProgressTimer = null;
-let earthZoomProgress = 0;
-let earthZoomAnchorDistance = null;
-let earthZoomLastDelta = 0;
-let slideIndex = 0;
-let presentationType = "DEFAULT";
-let cameraStarting = false;
-
-function say(message) {
-  messageEl.textContent = message;
+function say(message){messageEl.textContent=message}
+function stopContinuousMovement(){
+ const wasMoving=repeatTimer!==null||repeatCommand!=="";
+ if(repeatTimer!==null){clearInterval(repeatTimer);repeatTimer=null}
+ repeatCommand="";
+ if(wasMoving)sendYouTubeGestureCommand("STOP_MOVEMENT");
 }
-
-function stopContinuousMovement() {
-  const wasMoving = repeatTimer !== null || repeatCommand !== "";
-
-  if (repeatTimer !== null) {
-    clearInterval(repeatTimer);
-    repeatTimer = null;
-  }
-
-  repeatCommand = "";
-
-  if (wasMoving) sendYouTubeGestureCommand("STOP_MOVEMENT");
+function updateZoomTracker(label,percent,hint){
+ const panel=document.getElementById("zoomTracker");
+ const labelEl=document.getElementById("zoomLabel");
+ const percentEl=document.getElementById("zoomPercent");
+ const bar=document.getElementById("zoomProgress");
+ const hintEl=document.getElementById("zoomHint");
+ if(panel)panel.style.display=currentMode==="BROWSER"&&browserTarget==="EARTH"?"block":"none";
+ if(labelEl)labelEl.textContent=label;
+ if(percentEl)percentEl.textContent=Math.round(percent)+"%";
+ if(bar)bar.style.width=Math.max(0,Math.min(100,percent))+"%";
+ if(hintEl)hintEl.textContent=hint;
 }
-
-function updateZoomTracker(label, percent, hint) {
-  const panel = document.getElementById("zoomTracker");
-  const labelEl = document.getElementById("zoomLabel");
-  const percentEl = document.getElementById("zoomPercent");
-  const bar = document.getElementById("zoomProgress");
-  const hintEl = document.getElementById("zoomHint");
-
-  if (panel) panel.style.display =
-    currentMode === "BROWSER" && browserTarget === "EARTH" ? "block" : "none";
-
-  if (labelEl) labelEl.textContent = label;
-  if (percentEl) percentEl.textContent = Math.round(percent) + "%";
-  if (bar) bar.style.width = Math.max(0, Math.min(100, percent)) + "%";
-  if (hintEl) hintEl.textContent = hint;
+function stopEarthZoom(showMessage=false){
+ const wasZooming=earthZoomTimer!==null||earthZoomCommand!=="";
+ if(earthZoomTimer!==null){clearInterval(earthZoomTimer);earthZoomTimer=null}
+ earthZoomCommand="";
+ earthZoomDirection="";
+ earthZoomDirectionSince=0;
+ earthZoomProgress=0;
+ updateZoomTracker("EARTH ZOOM TRACKER",0,"Show thumbs UP for zoom in or thumbs DOWN for zoom out. Hold the same gesture for 3 seconds.");
+ if(wasZooming)sendYouTubeGestureCommand("STOP_MOVEMENT");
+ if(showMessage)say("Earth zoom stopped. Show a zoom gesture again to restart.");
 }
-
-function stopEarthZoom(showMessage = false) {
-  const wasZooming = earthZoomTimer !== null || earthZoomCommand !== "";
-
-  if (earthZoomTimer !== null) {
-    clearInterval(earthZoomTimer);
-    earthZoomTimer = null;
-  }
-
-  if (earthZoomProgressTimer !== null) {
-    clearInterval(earthZoomProgressTimer);
-    earthZoomProgressTimer = null;
-  }
-
-  earthZoomCommand = "";
-  earthZoomDirection = "";
-  earthZoomDirectionSince = 0;
-  earthZoomLastMotionAt = 0;
-  earthZoomSampleDistance = null;
-  earthZoomSampleTime = 0;
-  earthZoomAnchorDistance = null;
-  earthZoomLastDelta = 0;
-  earthZoomProgress = 0;
-
-  updateZoomTracker(
-    "EARTH ZOOM TRACKER",
-    0,
-    "Move thumb and index closer continuously for zoom in, or farther apart for zoom out. Keep moving for 3 seconds."
-  );
-
-  if (wasZooming) sendYouTubeGestureCommand("STOP_MOVEMENT");
-  if (showMessage) say("Earth zoom stopped. Move thumb and index again to start another zoom.");
+function stopAllGestureActions(){
+ stopContinuousMovement();stopEarthZoom();sendYouTubeGestureCommand("STOP_MOVEMENT");
+ poseFired=true;say("Movement stopped. Make a fist again to close the current process.");
 }
-
-function stopAllGestureActions() {
-  stopContinuousMovement();
-  stopEarthZoom();
-  sendYouTubeGestureCommand("STOP_MOVEMENT");
-  poseFired = true;
-  say("Movement stopped. Make a fist again to close the current process.");
+function resetTracking(){
+ stopContinuousMovement();lastPose="";poseFired=false;poseSince=0;previousPinchDistance=null;
 }
-
-function resetTracking() {
-  stopContinuousMovement();
-  lastPose = "";
-  poseFired = false;
-  poseSince = 0;
-  previousPinchDistance = null;
+function sendYouTubeGestureCommand(command,value){
+ window.postMessage({source:"NEXUS_AI",type:"NEXUS_YT_COMMAND",command,value},window.location.origin);
 }
-
-function sendYouTubeGestureCommand(command, value) {
-  window.postMessage({
-    source:"NEXUS_AI",
-    type:"NEXUS_YT_COMMAND",
-    command,
-    value
-  }, window.location.origin);
-}
-
-window.addEventListener("message", event => {
-  if (event.source !== window || event.origin !== window.location.origin) return;
-
-  const data = event.data;
-  if (!data || data.source !== "NEXUS_EXTENSION" ||
-      data.type !== "NEXUS_COMMAND_RESULT") return;
-
-  const response = data.response || {};
-  if (response.message) say(response.message);
-  if (response.error || data.error) say(response.error || data.error);
+window.addEventListener("message",event=>{
+ if(event.source!==window||event.origin!==window.location.origin)return;
+ const data=event.data;
+ if(!data||data.source!=="NEXUS_EXTENSION"||data.type!=="NEXUS_COMMAND_RESULT")return;
+ const response=data.response||{};
+ if(response.message)say(response.message);
+ if(response.error||data.error)say(response.error||data.error);
 });
-
-function showMode(mode) {
-  resetTracking();
-  currentMode = mode;
-
-  document.querySelectorAll(".modePanel").forEach(panel => {
-    panel.classList.remove("active");
-  });
-
-  const ids = {
-    HOME:"homePanel",
-    YOUTUBE:"youtubePanel",
-    MUSIC:"musicPanel",
-    PRESENTATION:"presentationPanel",
-    BROWSER:"browserPanel"
-  };
-
-  document.getElementById(ids[mode] || "homePanel").classList.add("active");
-
-  updateZoomTracker(
-    "EARTH ZOOM TRACKER",
-    0,
-    "In Google Earth, move thumb and index closer for zoom in or farther apart for zoom out."
-  );
-
-  stateEl.textContent = mode + (enabled ? " - GESTURE ACTIVE" : " MODE");
+function showMode(mode){
+ resetTracking();currentMode=mode;
+ document.querySelectorAll(".modePanel").forEach(panel=>panel.classList.remove("active"));
+ const ids={HOME:"homePanel",YOUTUBE:"youtubePanel",MUSIC:"musicPanel",PRESENTATION:"presentationPanel",BROWSER:"browserPanel"};
+ document.getElementById(ids[mode]||"homePanel").classList.add("active");
+ updateZoomTracker("EARTH ZOOM TRACKER",0,"In Google Earth, thumbs up zooms in and thumbs down zooms out.");
+ stateEl.textContent=mode+(enabled?" - GESTURE ACTIVE":" MODE");
 }
-
-function closeTargetAndHome() {
-  stopContinuousMovement();
-  stopEarthZoom();
-  sendYouTubeGestureCommand("CLOSE_TARGET");
-  browserTarget = "";
-  showMode("HOME");
-  say("Closing target and returning to NEXUS.");
+function closeTargetAndHome(){
+ stopContinuousMovement();stopEarthZoom();sendYouTubeGestureCommand("CLOSE_TARGET");
+ browserTarget="";showMode("HOME");say("Closing target and returning to NEXUS.");
 }
-
-function goHome() {
-  stopContinuousMovement();
-
-  if (["YOUTUBE","MUSIC","BROWSER"].includes(currentMode)) {
-    sendYouTubeGestureCommand("CLOSE_TARGET");
-  }
-
-  browserTarget = "";
-  showMode("HOME");
-  say("Returned to NEXUS home.");
+function goHome(){
+ stopContinuousMovement();stopEarthZoom();
+ if(["YOUTUBE","MUSIC","BROWSER"].includes(currentMode))sendYouTubeGestureCommand("CLOSE_TARGET");
+ browserTarget="";showMode("HOME");say("Returned to NEXUS home.");
 }
-
-function openMode(mode) {
-  showMode(mode);
-
-  if (mode === "YOUTUBE") {
-    sendYouTubeGestureCommand("OPEN_YOUTUBE");
-    say("Opening YouTube.");
-  } else if (mode === "MUSIC") {
-    openMusicPlaylist();
-  } else if (mode === "PRESENTATION") {
-    say("Choose Default Slides or Link Observer.");
-  }
+function openMode(mode){
+ showMode(mode);
+ if(mode==="YOUTUBE"){sendYouTubeGestureCommand("OPEN_YOUTUBE");say("Opening YouTube.")}
+ else if(mode==="MUSIC")openMusicPlaylist();
+ else if(mode==="PRESENTATION")say("Choose Default Slides or Link Observer.");
 }
-
-function openMusicPlaylist() {
-  showMode("MUSIC");
-  sendYouTubeGestureCommand("OPEN_YOUTUBE", MUSIC_PLAYLIST);
-  say("Opening your music playlist. Use Play/Pause if playback does not start automatically.");
+function openMusicPlaylist(){
+ showMode("MUSIC");sendYouTubeGestureCommand("OPEN_YOUTUBE",MUSIC_PLAYLIST);
+ say("Opening your music playlist. Use Play/Pause if playback does not start automatically.");
 }
-
-function openBrowser(command, mode) {
-  stopContinuousMovement();
-  browserTarget = mode;
-  showMode("BROWSER");
-
-  document.getElementById("browserTitle").textContent = mode + " GESTURE MODE";
-
-  document.getElementById("browserGuide").textContent =
-    mode === "EARTH"
-      ? "Index — Pan up | Two — Pan down | Three — Pan left | Four fingers with thumb folded — Pan right | Open palm with thumb spread — Play/Pause is not used in Earth mode | Move thumb/index closer continuously for 3 seconds — Zoom IN | Move them apart continuously for 3 seconds — Zoom OUT. The tracker shows progress."
-      : "Index — Up | Two — Down | Three — Left | Four fingers (thumb folded) — Right | Open palm (thumb spread) — Five-finger palm | OK sign — Select";
-
-  if (mode === "EARTH") {
-    sendYouTubeGestureCommand("OPEN_EARTH", EARTH_URL);
-  } else {
-    sendYouTubeGestureCommand(command);
-  }
-
-  say("Opening " + mode + ".");
+function openBrowser(command,mode){
+ stopContinuousMovement();browserTarget=mode;showMode("BROWSER");
+ document.getElementById("browserTitle").textContent=mode+" GESTURE MODE";
+ document.getElementById("browserGuide").textContent=mode==="EARTH"
+ ? "Index — Pan up | Two — Pan down | Three — Pan left | Four fingers (thumb folded) — Pan right | THUMB UP — Zoom IN | THUMB DOWN — Zoom OUT (hold either for 3 seconds) | OK sign — Stop zoom and movement | Fist — Exit Earth."
+ : "Index — Up | Two — Down | Three — Left | Four fingers (thumb folded) — Right | Open palm — Five-finger palm | OK sign — Select";
+ if(mode==="EARTH")sendYouTubeGestureCommand("OPEN_EARTH",EARTH_URL);
+ else sendYouTubeGestureCommand(command);
+ say("Opening "+mode+".");
 }
 
 /* PRESENTATION */
-
-function renderSlide() {
-  const slide = slides[slideIndex];
-
-  document.getElementById("slideKicker").textContent = slide.kicker;
-  document.getElementById("slideTitle").textContent = slide.title;
-  document.getElementById("slideSubtitle").textContent = slide.subtitle;
-  document.getElementById("slideBody").textContent = slide.body;
-  document.getElementById("slideCount").textContent =
-    "SLIDE " + (slideIndex + 1) + " / " + slides.length;
+function renderSlide(){
+ const slide=slides[slideIndex];
+ document.getElementById("slideKicker").textContent=slide.kicker;
+ document.getElementById("slideTitle").textContent=slide.title;
+ document.getElementById("slideSubtitle").textContent=slide.subtitle;
+ document.getElementById("slideBody").textContent=slide.body;
+ document.getElementById("slideCount").textContent="SLIDE "+(slideIndex+1)+" / "+slides.length;
 }
-
-function showDefaultSlide() {
-  presentationType = "DEFAULT";
-  slideIndex = 0;
-  renderSlide();
-  defaultSlide.style.display = "flex";
-
-  document.getElementById("presentationStatus").textContent =
-    "Built-in NEXUS presentation is ready.";
-
-  say("Default presentation opened.");
+function showDefaultSlide(){
+ presentationType="DEFAULT";slideIndex=0;renderSlide();defaultSlide.style.display="flex";
+ document.getElementById("presentationStatus").textContent="Built-in NEXUS presentation is ready.";
+ say("Default presentation opened.");
 }
-
-function presentationNext() {
-  if (presentationType === "DEFAULT") {
-    slideIndex = (slideIndex + 1) % slides.length;
-    renderSlide();
-    say("Next slide: " + (slideIndex + 1));
-  } else {
-    sendYouTubeGestureCommand("PRESENTATION_NEXT");
-    say("Next slide command sent.");
-  }
+function presentationNext(){
+ if(presentationType==="DEFAULT"){slideIndex=(slideIndex+1)%slides.length;renderSlide();say("Next slide: "+(slideIndex+1))}
+ else{sendYouTubeGestureCommand("PRESENTATION_NEXT");say("Next slide command sent.")}
 }
-
-function presentationPrevious() {
-  if (presentationType === "DEFAULT") {
-    slideIndex = (slideIndex - 1 + slides.length) % slides.length;
-    renderSlide();
-    say("Previous slide: " + (slideIndex + 1));
-  } else {
-    sendYouTubeGestureCommand("PRESENTATION_PREVIOUS");
-    say("Previous slide command sent.");
-  }
+function presentationPrevious(){
+ if(presentationType==="DEFAULT"){slideIndex=(slideIndex-1+slides.length)%slides.length;renderSlide();say("Previous slide: "+(slideIndex+1))}
+ else{sendYouTubeGestureCommand("PRESENTATION_PREVIOUS");say("Previous slide command sent.")}
 }
-
-function presentationStart() {
-  if (presentationType === "DEFAULT") {
-    slideIndex = 0;
-    renderSlide();
-    say("Presentation started.");
-  } else {
-    sendYouTubeGestureCommand("PRESENTATION_START");
-    say("Presentation start command sent.");
-  }
+function presentationStart(){
+ if(presentationType==="DEFAULT"){slideIndex=0;renderSlide();say("Presentation started.")}
+ else{sendYouTubeGestureCommand("PRESENTATION_START");say("Presentation start command sent.")}
 }
-
-function presentationExit() {
-  if (presentationType === "LINK") {
-    sendYouTubeGestureCommand("PRESENTATION_EXIT");
-    sendYouTubeGestureCommand("CLOSE_TARGET");
-  }
-
-  presentationType = "DEFAULT";
-  slideIndex = 0;
-  renderSlide();
-  showMode("HOME");
-  say("Presentation exited.");
+function presentationExit(){
+ if(presentationType==="LINK"){sendYouTubeGestureCommand("PRESENTATION_EXIT");sendYouTubeGestureCommand("CLOSE_TARGET")}
+ presentationType="DEFAULT";slideIndex=0;renderSlide();showMode("HOME");say("Presentation exited.");
 }
-
-function presentationFullscreen() {
-  if (defaultSlide.requestFullscreen) {
-    defaultSlide.requestFullscreen().catch(() => say("Fullscreen unavailable."));
-  }
+function presentationFullscreen(){
+ if(defaultSlide.requestFullscreen)defaultSlide.requestFullscreen().catch(()=>say("Fullscreen unavailable."));
 }
-
-function loadPresentation() {
-  const rawURL = document.getElementById("presentationLink").value.trim();
-
-  if (!rawURL) {
-    say("Paste a presentation link first.");
-    return;
-  }
-
-  try {
-    const url = new URL(rawURL);
-    if (url.protocol !== "https:") throw new Error("Only HTTPS links are supported.");
-
-    presentationType = "LINK";
-    sendYouTubeGestureCommand("OPEN_PRESENTATION", url.href);
-
-    document.getElementById("presentationStatus").textContent =
-      "Presentation opened in the target window. Gesture support depends on the website.";
-
-    say("Opening presentation beside NEXUS.");
-  } catch (error) {
-    say(error.message || "Invalid presentation link.");
-  }
+function loadPresentation(){
+ const rawURL=document.getElementById("presentationLink").value.trim();
+ if(!rawURL){say("Paste a presentation link first.");return}
+ try{
+  const url=new URL(rawURL);
+  if(url.protocol!=="https:")throw new Error("Only HTTPS links are supported.");
+  presentationType="LINK";sendYouTubeGestureCommand("OPEN_PRESENTATION",url.href);
+  document.getElementById("presentationStatus").textContent="Presentation opened in the target window. Gesture support depends on the website.";
+  say("Opening presentation beside NEXUS.");
+ }catch(error){say(error.message||"Invalid presentation link.")}
 }
 
 /* HAND GESTURE RECOGNITION */
-
-function distance(a, b) {
-  return Math.hypot(a.x - b.x, a.y - b.y);
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function classify(lm){
+ const handSize=Math.max(distance(lm[5],lm[17]),0.001);
+ function extended(tip,pip){return distance(lm[tip],lm[0])>distance(lm[pip],lm[0])+handSize*0.10}
+ const index=extended(8,6),middle=extended(12,10),ring=extended(16,14),pinky=extended(20,18);
+ const thumbSideSpread=distance(lm[4],lm[5])/handSize;
+ const thumbTipToWrist=distance(lm[4],lm[0]);
+ const thumbJointToWrist=distance(lm[3],lm[0]);
+ const thumbExtended=thumbSideSpread>0.48&&thumbTipToWrist>thumbJointToWrist+handSize*0.035;
+ const thumbFolded=thumbSideSpread<0.43||thumbTipToWrist<=thumbJointToWrist+handSize*0.02;
+ const thumbIndex=distance(lm[4],lm[8])/handSize;
+ const otherFingersFolded=!index&&!middle&&!ring&&!pinky;
+ const thumbVertical=lm[4].y-lm[2].y;
+ const thumbUp=thumbExtended&&otherFingersFolded&&thumbVertical< -0.055;
+ const thumbDown=thumbExtended&&otherFingersFolded&&thumbVertical>0.055;
+ const thumbMiddle=distance(lm[4],lm[12])/handSize;
+ if(!index&&!middle&&!ring&&!pinky&&thumbFolded)return "FIST";
+ if(index&&middle&&ring&&pinky&&thumbExtended)return "OPEN_PALM";
+ if(index&&middle&&ring&&pinky&&thumbFolded)return "FOUR";
+ if(thumbIndex<0.32&&middle&&ring&&pinky)return "CONFIRM";
+ if(thumbIndex<0.32)return "VOLUME_UP";
+ if(thumbMiddle<0.32)return "VOLUME_DOWN";
+ if(index&&!middle&&!ring&&!pinky)return "INDEX";
+ if(index&&middle&&!ring&&!pinky)return "TWO";
+ if(index&&middle&&ring&&!pinky)return "THREE";
+ if(thumbUp)return "THUMB_UP";
+ if(thumbDown)return "THUMB_DOWN";
+ if(!index&&!middle&&!ring&&!pinky&&thumbExtended)return "THUMB";
+ if(!index&&!middle&&!ring&&pinky&&!thumbExtended)return "PINKY";
+ return "UNKNOWN";
+}
+function sendPoseAction(gesture){
+ if(currentMode==="HOME"){
+  if(gesture==="TWO")openMode("YOUTUBE");
+  else if(gesture==="VOLUME_UP")openMode("MUSIC");
+  else if(gesture==="FOUR")openMode("PRESENTATION");
+  else if(gesture==="INDEX")openBrowser("OPEN_GOOGLE","GOOGLE");
+  else if(gesture==="THUMB")openBrowser("OPEN_CANVA","CANVA");
+  else if(gesture==="CONFIRM")openBrowser("OPEN_EARTH","EARTH");
+  return;
+ }
+ if(currentMode==="YOUTUBE"){
+  const commands={INDEX:"MOVE_UP",PINKY:"MOVE_DOWN",THREE:"MOVE_LEFT",FOUR:"MOVE_RIGHT",TWO:"NEXT",THUMB:"PREVIOUS",VOLUME_UP:"VOLUME_UP",VOLUME_DOWN:"VOLUME_DOWN",OPEN_PALM:"TOGGLE_PLAY",CONFIRM:"SELECT"};
+  if(commands[gesture])sendYouTubeGestureCommand(commands[gesture]);
+  else if(gesture==="FIST")stopAllGestureActions();
+  return;
+ }
+ if(currentMode==="BROWSER"){
+  const commands={INDEX:"MOVE_UP",TWO:"MOVE_DOWN",THREE:"MOVE_LEFT",FOUR:"MOVE_RIGHT"};
+  if(commands[gesture])sendYouTubeGestureCommand(commands[gesture]);
+  else if(gesture==="CONFIRM"&&browserTarget!=="EARTH")sendYouTubeGestureCommand("SELECT");
+  else if(gesture==="FIST")closeTargetAndHome();
+  return;
+ }
+ if(currentMode==="MUSIC"){
+  const commands={TWO:"NEXT",THUMB:"PREVIOUS",VOLUME_UP:"VOLUME_UP",VOLUME_DOWN:"VOLUME_DOWN",OPEN_PALM:"TOGGLE_PLAY"};
+  if(commands[gesture])sendYouTubeGestureCommand(commands[gesture]);
+  else if(gesture==="FIST")stopAllGestureActions();
+  return;
+ }
+ if(currentMode==="PRESENTATION"){
+  if(gesture==="INDEX")presentationNext();
+  else if(gesture==="TWO")presentationPrevious();
+  else if(gesture==="CONFIRM"){
+   if(presentationType==="LINK"){sendYouTubeGestureCommand("SELECT");say("Selected the highlighted presentation item where supported.")}
+   else presentationStart();
+  }else if(gesture==="FIST")stopAllGestureActions();
+ }
 }
 
-function classify(lm) {
-  const handSize = Math.max(distance(lm[5], lm[17]), 0.001);
-
-  function extended(tip, pip) {
-    return distance(lm[tip], lm[0]) >
-      distance(lm[pip], lm[0]) + handSize * 0.10;
-  }
-
-  const index = extended(8, 6);
-  const middle = extended(12, 10);
-  const ring = extended(16, 14);
-  const pinky = extended(20, 18);
-
-  // Thumb extension is measured sideways from the index knuckle.
-  // This distinguishes an open palm from four fingers with the thumb folded.
-  const thumbSideSpread = distance(lm[4], lm[5]) / handSize;
-  const thumbTipToWrist = distance(lm[4], lm[0]);
-  const thumbJointToWrist = distance(lm[3], lm[0]);
-
-  const thumbExtended = thumbSideSpread > 0.48 &&
-    thumbTipToWrist > thumbJointToWrist + handSize * 0.035;
-
-  const thumbFolded = thumbSideSpread < 0.43 ||
-    thumbTipToWrist <= thumbJointToWrist + handSize * 0.02;
-
-  const thumbIndex = distance(lm[4], lm[8]) / handSize;
-  const thumbMiddle = distance(lm[4], lm[12]) / handSize;
-
-  if (!index && !middle && !ring && !pinky && thumbFolded) return "FIST";
-
-  // Open palm: all four fingers extended AND thumb clearly spread.
-  // Four fingers: all four fingers extended AND thumb folded.
-  if (index && middle && ring && pinky && thumbExtended) return "OPEN_PALM";
-  if (index && middle && ring && pinky && thumbFolded) return "FOUR";
-
-  // OK sign: thumb and index touch while middle, ring and pinky stay extended.
-  if (thumbIndex < 0.32 && middle && ring && pinky) return "CONFIRM";
-
-  // Volume pinch gestures are checked after palm/four-finger detection.
-  if (thumbIndex < 0.32) return "VOLUME_UP";
-  if (thumbMiddle < 0.32) return "VOLUME_DOWN";
-
-  if (index && !middle && !ring && !pinky) return "INDEX";
-  if (index && middle && !ring && !pinky) return "TWO";
-  if (index && middle && ring && !pinky) return "THREE";
-  if (!index && !middle && !ring && !pinky && thumbExtended) return "THUMB";
-  if (!index && !middle && !ring && pinky && !thumbExtended) return "PINKY";
-
-  return "UNKNOWN";
-}
-
-function sendPoseAction(gesture) {
-  if (currentMode === "HOME") {
-    if (gesture === "TWO") openMode("YOUTUBE");
-    else if (gesture === "VOLUME_UP") openMode("MUSIC");
-    else if (gesture === "FOUR") openMode("PRESENTATION");
-    else if (gesture === "INDEX") openBrowser("OPEN_GOOGLE","GOOGLE");
-    else if (gesture === "THUMB") openBrowser("OPEN_CANVA","CANVA");
-    else if (gesture === "CONFIRM") openBrowser("OPEN_EARTH","EARTH");
-    return;
-  }
-
-  if (currentMode === "YOUTUBE") {
-    const commands = {
-      INDEX:"MOVE_UP", PINKY:"MOVE_DOWN",
-      THREE:"MOVE_LEFT", FOUR:"MOVE_RIGHT",
-      TWO:"NEXT", THUMB:"PREVIOUS",
-      VOLUME_UP:"VOLUME_UP", VOLUME_DOWN:"VOLUME_DOWN",
-      OPEN_PALM:"TOGGLE_PLAY", CONFIRM:"SELECT"
-    };
-
-    if (commands[gesture]) sendYouTubeGestureCommand(commands[gesture]);
-    else if (gesture === "FIST") stopAllGestureActions();
-    return;
-  }
-
-  if (currentMode === "BROWSER") {
-    const commands = {
-      INDEX:"MOVE_UP", TWO:"MOVE_DOWN",
-      THREE:"MOVE_LEFT", FOUR:"MOVE_RIGHT"
-    };
-
-    if (commands[gesture]) sendYouTubeGestureCommand(commands[gesture]);
-    else if (gesture === "CONFIRM" && browserTarget !== "EARTH") {
-      sendYouTubeGestureCommand("SELECT");
-    } else if (gesture === "FIST") {
-      closeTargetAndHome();
-    }
-    return;
-  }
-
-  if (currentMode === "MUSIC") {
-    const commands = {
-      TWO:"NEXT", THUMB:"PREVIOUS",
-      VOLUME_UP:"VOLUME_UP", VOLUME_DOWN:"VOLUME_DOWN",
-      OPEN_PALM:"TOGGLE_PLAY"
-    };
-
-    if (commands[gesture]) sendYouTubeGestureCommand(commands[gesture]);
-    else if (gesture === "FIST") stopAllGestureActions();
-    return;
-  }
-
-  if (currentMode === "PRESENTATION") {
-    if (gesture === "INDEX") presentationNext();
-    else if (gesture === "TWO") presentationPrevious();
-    else if (gesture === "CONFIRM") {
-      if (presentationType === "LINK") {
-        sendYouTubeGestureCommand("SELECT");
-        say("Selected the highlighted presentation item where supported.");
-      } else {
-        presentationStart();
-      }
-    }
-    else if (gesture === "FIST") stopAllGestureActions();
-  }
-}
-
-/* GOOGLE EARTH CONTINUOUS ZOOM */
-
-function handleEarthZoom(lm, now) {
-  if (currentMode !== "BROWSER" || browserTarget !== "EARTH") {
-    if (earthZoomTimer || earthZoomDirection) stopEarthZoom();
-    return;
-  }
-
-  // Normalise thumb-index distance by hand size to reduce camera-distance effects.
-  const handSize = Math.max(distance(lm[5], lm[17]), 0.001);
-  const normalizedDistance = distance(lm[4], lm[8]) / handSize;
-
-  if (earthZoomSampleDistance === null) {
-    earthZoomSampleDistance = normalizedDistance;
-    earthZoomAnchorDistance = normalizedDistance;
-    earthZoomSampleTime = now;
-
-    updateZoomTracker(
-      "EARTH ZOOM TRACKER",
-      0,
-      "Thumb-index distance is being calibrated. Move them closer for IN or farther apart for OUT."
-    );
-    return;
-  }
-
-  if (now - earthZoomSampleTime < EARTH_ZOOM_SAMPLE_MS) return;
-
-  const delta = normalizedDistance - earthZoomSampleDistance;
-  earthZoomSampleDistance = normalizedDistance;
-  earthZoomSampleTime = now;
-
-  let direction = "";
-
-  if (delta <= -EARTH_ZOOM_DELTA) direction = "IN";
-  else if (delta >= EARTH_ZOOM_DELTA) direction = "OUT";
-
-  if (direction) {
-    earthZoomLastMotionAt = now;
-    earthZoomLastDelta = delta;
-
-    if (direction !== earthZoomDirection) {
-      if (earthZoomTimer) stopEarthZoom();
-
-      earthZoomDirection = direction;
-      earthZoomDirectionSince = now;
-      earthZoomLastMotionAt = now;
-      earthZoomProgress = 0;
-
-      updateZoomTracker(
-        direction === "IN" ? "ZOOM IN — KEEP MOVING CLOSER" : "ZOOM OUT — KEEP MOVING APART",
-        0,
-        "Direction detected. Continue moving your thumb and index in the same direction for 3 seconds."
-      );
-
-      say("Zoom " + (direction === "IN" ? "IN" : "OUT") + " detected. Keep moving in that direction for 3 seconds.");
-      return;
-    }
-
-    // Progress is based on uninterrupted directional movement.
-    earthZoomProgress = Math.min(
-      100,
-      ((now - earthZoomDirectionSince) / GESTURE_HOLD_MS) * 100
-    );
-
-    updateZoomTracker(
-      direction === "IN" ? "ZOOM IN — TRACKING" : "ZOOM OUT — TRACKING",
-      earthZoomProgress,
-      "Keep moving in the same direction. Zoom repeats continuously after the 3-second tracking period."
-    );
-
-  } else if (earthZoomDirection && now - earthZoomLastMotionAt > EARTH_ZOOM_IDLE_MS) {
-    stopEarthZoom(true);
-    return;
-  }
-
-  if (
-    earthZoomDirection &&
-    !earthZoomTimer &&
-    now - earthZoomDirectionSince >= GESTURE_HOLD_MS &&
-    now - earthZoomLastMotionAt <= EARTH_ZOOM_IDLE_MS
-  ) {
-    earthZoomCommand = earthZoomDirection === "IN" ? "ZOOM_IN" : "ZOOM_OUT";
-
-    sendYouTubeGestureCommand(earthZoomCommand);
-
-    earthZoomTimer = setInterval(() => {
-      if (earthZoomCommand) sendYouTubeGestureCommand(earthZoomCommand);
-    }, MOVE_REPEAT_MS);
-
-    updateZoomTracker(
-      earthZoomDirection === "IN" ? "CONTINUOUS ZOOM IN" : "CONTINUOUS ZOOM OUT",
-      100,
-      "Zoom is repeating. Keep moving to continue; pause your hand or reverse direction to stop/change zoom."
-    );
-
-    say("Continuous Earth zoom " + (earthZoomDirection === "IN" ? "IN" : "OUT") + " active.");
-  }
+/* GOOGLE EARTH CONTINUOUS ZOOM — THUMB UP / THUMB DOWN */
+function handleEarthZoom(gesture,now){
+ if(currentMode!=="BROWSER"||browserTarget!=="EARTH"){
+  if(earthZoomTimer||earthZoomDirection)stopEarthZoom();
+  return false;
+ }
+ const direction=gesture==="THUMB_UP"?"IN":gesture==="THUMB_DOWN"?"OUT":"";
+ if(!direction){
+  if(earthZoomTimer||earthZoomDirection)stopEarthZoom();
+  return false;
+ }
+ if(direction!==earthZoomDirection){
+  stopEarthZoom();earthZoomDirection=direction;earthZoomDirectionSince=now;earthZoomProgress=0;
+  updateZoomTracker(direction==="IN"?"THUMB UP — ZOOM IN":"THUMB DOWN — ZOOM OUT",0,"Gesture detected. Keep your thumb pointing in the same direction for 3 seconds.");
+  say("Thumb "+(direction==="IN"?"UP":"DOWN")+" detected. Hold for 3 seconds.");
+  return true;
+ }
+ const elapsed=now-earthZoomDirectionSince;
+ earthZoomProgress=Math.min(100,elapsed/GESTURE_HOLD_MS*100);
+ updateZoomTracker(direction==="IN"?"ZOOM IN — HOLD THUMB UP":"ZOOM OUT — HOLD THUMB DOWN",earthZoomProgress,"Keep the same thumb gesture steady. Continuous zoom starts after 3 seconds.");
+ if(!earthZoomTimer&&elapsed>=GESTURE_HOLD_MS){
+  earthZoomCommand=direction==="IN"?"ZOOM_IN":"ZOOM_OUT";
+  sendYouTubeGestureCommand(earthZoomCommand);
+  earthZoomTimer=setInterval(()=>{if(earthZoomCommand)sendYouTubeGestureCommand(earthZoomCommand)},MOVE_REPEAT_MS);
+  updateZoomTracker(direction==="IN"?"CONTINUOUS ZOOM IN":"CONTINUOUS ZOOM OUT",100,"Zoom commands are repeating. Change gesture, show OK, or remove your hand to stop.");
+  say("Continuous Earth zoom "+direction+" active.");
+ }
+ return true;
 }
 
 /* SLOW CONTINUOUS MOVEMENT */
-
-function getContinuousCommand(gesture) {
-  if (currentMode === "YOUTUBE") {
-    return ({
-      INDEX:"MOVE_UP",
-      PINKY:"MOVE_DOWN",
-      THREE:"MOVE_LEFT",
-      FOUR:"MOVE_RIGHT"
-    })[gesture] || "";
-  }
-
-  if (currentMode === "BROWSER") {
-    return ({
-      INDEX:"MOVE_UP",
-      TWO:"MOVE_DOWN",
-      THREE:"MOVE_LEFT",
-      FOUR:"MOVE_RIGHT"
-    })[gesture] || "";
-  }
-
-  // Linked presentations: these gestures move the highlighted page item.
-  if (currentMode === "PRESENTATION" && presentationType === "LINK") {
-    return ({
-      THUMB:"MOVE_UP",
-      PINKY:"MOVE_DOWN",
-      THREE:"MOVE_LEFT",
-      FOUR:"MOVE_RIGHT"
-    })[gesture] || "";
-  }
-
-  return "";
+function getContinuousCommand(gesture){
+ if(currentMode==="YOUTUBE")return({INDEX:"MOVE_UP",PINKY:"MOVE_DOWN",THREE:"MOVE_LEFT",FOUR:"MOVE_RIGHT"})[gesture]||"";
+ if(currentMode==="BROWSER")return({INDEX:"MOVE_UP",TWO:"MOVE_DOWN",THREE:"MOVE_LEFT",FOUR:"MOVE_RIGHT"})[gesture]||"";
+ if(currentMode==="PRESENTATION"&&presentationType==="LINK")return({THUMB:"MOVE_UP",PINKY:"MOVE_DOWN",THREE:"MOVE_LEFT",FOUR:"MOVE_RIGHT"})[gesture]||"";
+ return "";
 }
-
-function startSlowMovement(command) {
-  stopContinuousMovement();
-  repeatCommand = command;
-
-  // First movement step happens after the 3-second hold.
-  sendYouTubeGestureCommand(command);
-
-  repeatTimer = setInterval(() => {
-    if (repeatCommand) {
-      sendYouTubeGestureCommand(repeatCommand);
-    }
-  }, MOVE_REPEAT_MS);
-
-  say("Slow movement active. Show OK/Confirm or remove your hand to stop.");
+function startSlowMovement(command){
+ stopContinuousMovement();repeatCommand=command;sendYouTubeGestureCommand(command);
+ repeatTimer=setInterval(()=>{if(repeatCommand)sendYouTubeGestureCommand(repeatCommand)},MOVE_REPEAT_MS);
+ say("Slow movement active. Show OK/Confirm or remove your hand to stop.");
 }
 
 /* MEDIAPIPE RESULTS */
-
-function onResults(results) {
-  canvas.width = cameraEl.videoWidth || 640;
-  canvas.height = cameraEl.videoHeight || 480;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  const lm = results.multiHandLandmarks?.[0];
-
-  if (!lm) {
-    gestureEl.textContent = "NO HAND DETECTED";
-    resetTracking();
-    stopEarthZoom();
-    previousPinchDistance = null;
-    return;
+function onResults(results){
+ canvas.width=cameraEl.videoWidth||640;canvas.height=cameraEl.videoHeight||480;
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ const lm=results.multiHandLandmarks?.[0];
+ if(!lm){
+  gestureEl.textContent="NO HAND DETECTED";resetTracking();stopEarthZoom();previousPinchDistance=null;return;
+ }
+ if(window.drawConnectors&&window.HAND_CONNECTIONS){
+  drawConnectors(ctx,lm,window.HAND_CONNECTIONS,{color:"#35d5ff",lineWidth:3});
+  drawLandmarks(ctx,lm,{color:"#42e6a4",lineWidth:1,radius:3});
+ }
+ const now=Date.now(),gesture=classify(lm);
+ gestureEl.textContent=gesture.replaceAll("_"," ");
+ const earthZoomGesture=handleEarthZoom(gesture,now);
+ if(earthZoomGesture){gestureEl.textContent=gesture.replaceAll("_"," ");return}
+ if(gesture==="UNKNOWN"){resetTracking();return}
+ if(gesture!==lastPose){resetTracking();lastPose=gesture;poseSince=now;return}
+ if(gesture==="FIST"){
+  if(!poseFired){poseFired=true;if(currentMode!=="HOME")closeTargetAndHome();else say("You are already at NEXUS HOME.")}
+  return;
+ }
+ if(!enabled){
+  if(gesture==="OPEN_PALM"&&!poseFired){
+   enabled=true;poseFired=true;stateEl.textContent=currentMode+" - GESTURE ACTIVE";
+   say("Gesture controls activated. Normal commands work immediately; movement starts after a 3-second hold.");
   }
-
-  if (window.drawConnectors && window.HAND_CONNECTIONS) {
-    drawConnectors(ctx, lm, window.HAND_CONNECTIONS, {
-      color:"#35d5ff", lineWidth:3
-    });
-
-    drawLandmarks(ctx, lm, {
-      color:"#42e6a4", lineWidth:1, radius:3
-    });
+  return;
+ }
+ if(gesture==="CONFIRM"){
+  if(!poseFired){
+   poseFired=true;
+   if(currentMode==="BROWSER"&&browserTarget==="EARTH"){
+    stopContinuousMovement();stopEarthZoom(true);say("Earth movement and zoom stopped.");
+   }else sendPoseAction(gesture);
   }
-
-  const now = Date.now();
-  const gesture = classify(lm);
-  gestureEl.textContent = gesture.replaceAll("_", " ");
-
-  // Earth zoom is distance-based, so check it on every camera frame.
-  handleEarthZoom(lm, now);
-
-  if (gesture === "UNKNOWN") {
-    resetTracking();
-    return;
-  }
-
-  // A changed pose immediately stops any previous continuous movement.
-  if (gesture !== lastPose) {
-    resetTracking();
-    lastPose = gesture;
-    poseSince = now;
-    return;
-  }
-
-  // Fist closes the current process in every non-HOME mode.
-  if (gesture === "FIST") {
-    if (!poseFired) {
-      poseFired = true;
-
-      if (currentMode !== "HOME") closeTargetAndHome();
-      else say("You are already at NEXUS HOME.");
-    }
-    return;
-  }
-
-  // Activation is immediate and does not use the movement hold timer.
-  if (!enabled) {
-    if (gesture === "OPEN_PALM" && !poseFired) {
-      enabled = true;
-      poseFired = true;
-      stateEl.textContent = currentMode + " - GESTURE ACTIVE";
-      say("Gesture controls activated. Normal commands work immediately; movement starts after a 3-second hold.");
-    }
-    return;
-  }
-
-  // Confirm is immediate.
-  if (gesture === "CONFIRM") {
-    if (!poseFired) {
-      poseFired = true;
-
-      if (currentMode === "BROWSER" && browserTarget === "EARTH") {
-        stopContinuousMovement();
-        stopEarthZoom(true);
-        say("Earth movement and zoom stopped.");
-      } else {
-        sendPoseAction(gesture);
-      }
-    }
-    return;
-  }
-
-  // Directional/repeating movement gestures need an uninterrupted 3-second hold.
-  const movement = getContinuousCommand(gesture);
-
-  if (movement) {
-    if (!poseFired && now - poseSince >= GESTURE_HOLD_MS) {
-      poseFired = true;
-      startSlowMovement(movement);
-    }
-    return;
-  }
-
-  // One-shot actions run once as soon as the pose is stable.
-  if (!poseFired) {
-    poseFired = true;
-    sendPoseAction(gesture);
-  }
+  return;
+ }
+ const movement=getContinuousCommand(gesture);
+ if(movement){
+  if(!poseFired&&now-poseSince>=GESTURE_HOLD_MS){poseFired=true;startSlowMovement(movement)}
+  return;
+ }
+ if(!poseFired){poseFired=true;sendPoseAction(gesture)}
 }
 
 /* CAMERA */
-
-async function startCamera() {
-  if (stream || cameraStarting) return;
-  cameraStarting = true;
-
-  try {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error("Camera API unavailable. Use HTTPS and a supported browser.");
-    }
-
-    if (!window.Hands || !window.Camera) {
-      throw new Error("MediaPipe did not load. Check your internet connection.");
-    }
-
-    stream = await navigator.mediaDevices.getUserMedia({
-      video:{width:640,height:480,facingMode:"user"},
-      audio:false
-    });
-
-    cameraEl.srcObject = stream;
-    await cameraEl.play();
-
-    hands = new Hands({
-      locateFile:file => "https://cdn.jsdelivr.net/npm/@mediapipe/hands/" + file
-    });
-
-    hands.setOptions({
-      maxNumHands:1,
-      modelComplexity:1,
-      minDetectionConfidence:0.65,
-      minTrackingConfidence:0.6
-    });
-
-    hands.onResults(onResults);
-
-    camera = new Camera(cameraEl, {
-      onFrame:async () => {
-        if (hands && cameraEl.readyState >= 2) {
-          await hands.send({image:cameraEl});
-        }
-      },
-      width:640,
-      height:480
-    });
-
-    await camera.start();
-
-    cameraStatus.textContent = "CAMERA ACTIVE";
-    stateEl.textContent = "CAMERA ACTIVE";
-    say("Camera ready. Show an open palm to activate controls.");
-
-  } catch(error) {
-    console.error(error);
-    stateEl.textContent = "CAMERA ERROR";
-    say("Camera access failed: " + error.message);
-
-    if (stream) stream.getTracks().forEach(track => track.stop());
-    stream = null;
-    cameraEl.srcObject = null;
-    cameraStatus.textContent = "CAMERA OFF";
-
-  } finally {
-    cameraStarting = false;
-  }
+async function startCamera(){
+ if(stream||cameraStarting)return;
+ cameraStarting=true;
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera API unavailable. Use HTTPS and a supported browser.");
+  if(!window.Hands||!window.Camera)throw new Error("MediaPipe did not load. Check your internet connection.");
+  stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:"user"},audio:false});
+  cameraEl.srcObject=stream;await cameraEl.play();
+  hands=new Hands({locateFile:file=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands/"+file});
+  hands.setOptions({maxNumHands:1,modelComplexity:1,minDetectionConfidence:0.65,minTrackingConfidence:0.6});
+  hands.onResults(onResults);
+  camera=new Camera(cameraEl,{onFrame:async()=>{if(hands&&cameraEl.readyState>=2)await hands.send({image:cameraEl})},width:640,height:480});
+  await camera.start();
+  cameraStatus.textContent="CAMERA ACTIVE";stateEl.textContent="CAMERA ACTIVE";
+  say("Camera ready. Show an open palm to activate controls.");
+ }catch(error){
+  console.error(error);stateEl.textContent="CAMERA ERROR";say("Camera access failed: "+error.message);
+  if(stream)stream.getTracks().forEach(track=>track.stop());
+  stream=null;cameraEl.srcObject=null;cameraStatus.textContent="CAMERA OFF";
+ }finally{cameraStarting=false}
 }
-
-function stopCamera() {
-  stopContinuousMovement();
-  stopEarthZoom();
-
-  if (camera) {
-    camera.stop();
-    camera = null;
-  }
-
-  if (stream) {
-    stream.getTracks().forEach(track => track.stop());
-    stream = null;
-  }
-
-  hands = null;
-  enabled = false;
-  cameraEl.srcObject = null;
-  resetTracking();
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  cameraStatus.textContent = "CAMERA OFF";
-  stateEl.textContent = "STOPPED";
-  gestureEl.textContent = "CAMERA STOPPED";
-  say("Camera stopped.");
+function stopCamera(){
+ stopContinuousMovement();stopEarthZoom();
+ if(camera){camera.stop();camera=null}
+ if(stream){stream.getTracks().forEach(track=>track.stop());stream=null}
+ hands=null;enabled=false;cameraEl.srcObject=null;resetTracking();
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ cameraStatus.textContent="CAMERA OFF";stateEl.textContent="STOPPED";
+ gestureEl.textContent="CAMERA STOPPED";say("Camera stopped.");
 }
-
-document.getElementById("start").addEventListener("click", startCamera);
-document.getElementById("stop").addEventListener("click", stopCamera);
-
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) resetTracking();
-});
-
+document.getElementById("start").addEventListener("click",startCamera);
+document.getElementById("stop").addEventListener("click",stopCamera);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)resetTracking()});
 renderSlide();
-console.info("NEXUS AI V10.4 loaded.");
+console.info("NEXUS AI V10.5 loaded.");
 </script>
 </body>
 </html>
