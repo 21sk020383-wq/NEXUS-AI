@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V9.0</title>
+<title>NEXUS AI V10.0</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -92,7 +92,7 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 9.0</small>
+    <small>GESTURE CONTROL INTERFACE 10.0</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -115,7 +115,7 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
   <button class="primary" id="start">START CAMERA</button>
   <button class="danger" id="stop">STOP CAMERA</button>
 
-  <div id="message">Start the camera and show an open palm to activate controls.</div>
+  <div id="message">Start the camera and show an open palm for 3 seconds to activate controls.</div>
 
   <h2 style="margin-top:22px">GESTURE GUIDE</h2>
   <div class="gestureGuide">
@@ -125,7 +125,7 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
     Two fingers — Down / Previous slide<br>
     Three fingers — Left<br>
     Four fingers — Right<br>
-    OK sign — Select / Start<br>
+    OK sign — Select / Stop movement<br>
     Thumb only — Previous video / Track<br>
     Pinky only — Down<br>
     Fist — Exit / Close target
@@ -244,7 +244,7 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
 </div>
 </main>
 
-<footer>NEXUS AI V9.0 | GESTURE-BASED CONTROL INTERFACE</footer>
+<footer>NEXUS AI V10.0 | SLOW GESTURE CONTROL INTERFACE</footer>
 
 <script>
 "use strict";
@@ -306,7 +306,12 @@ let browserTarget = "";
 let lastPose = "";
 let poseSince = 0;
 let poseFired = false;
-let lastAction = 0;
+
+const GESTURE_HOLD_MS = 3000;
+const MOVE_REPEAT_MS = 650;
+
+let repeatTimer = null;
+let repeatCommand = "";
 let previousPinchDistance = null;
 let zoomCooldown = 0;
 let slideIndex = 0;
@@ -317,7 +322,16 @@ function say(message) {
   messageEl.textContent = message;
 }
 
+function stopContinuousMovement() {
+  if (repeatTimer !== null) {
+    clearInterval(repeatTimer);
+    repeatTimer = null;
+  }
+  repeatCommand = "";
+}
+
 function resetTracking() {
+  stopContinuousMovement();
   lastPose = "";
   poseFired = false;
   poseSince = 0;
@@ -346,6 +360,7 @@ window.addEventListener("message", event => {
 });
 
 function showMode(mode) {
+  resetTracking();
   currentMode = mode;
 
   document.querySelectorAll(".modePanel").forEach(panel => {
@@ -362,10 +377,10 @@ function showMode(mode) {
 
   document.getElementById(ids[mode] || "homePanel").classList.add("active");
   stateEl.textContent = mode + (enabled ? " - GESTURE ACTIVE" : " MODE");
-  resetTracking();
 }
 
 function closeTargetAndHome() {
+  stopContinuousMovement();
   sendYouTubeGestureCommand("CLOSE_TARGET");
   browserTarget = "";
   showMode("HOME");
@@ -373,6 +388,7 @@ function closeTargetAndHome() {
 }
 
 function goHome() {
+  stopContinuousMovement();
   if (["YOUTUBE","MUSIC","BROWSER"].includes(currentMode)) {
     sendYouTubeGestureCommand("CLOSE_TARGET");
   }
@@ -396,17 +412,18 @@ function openMode(mode) {
 
 function openMusicPlaylist() {
   showMode("MUSIC");
-
   sendYouTubeGestureCommand("OPEN_YOUTUBE", MUSIC_PLAYLIST);
-
   say("Opening your playlist and starting Track 1.");
 
   setTimeout(() => {
-    sendYouTubeGestureCommand("TOGGLE_PLAY");
+    if (currentMode === "MUSIC") {
+      sendYouTubeGestureCommand("TOGGLE_PLAY");
+    }
   }, 3000);
 }
 
 function openBrowser(command, mode) {
+  stopContinuousMovement();
   browserTarget = mode;
   showMode("BROWSER");
 
@@ -426,7 +443,8 @@ function openBrowser(command, mode) {
   say("Opening " + mode + ".");
 }
 
-/* BUILT-IN MULTI-SLIDE PRESENTATION */
+/* PRESENTATION */
+
 function renderSlide() {
   const slide = slides[slideIndex];
 
@@ -525,11 +543,11 @@ function loadPresentation() {
 }
 
 /* HAND GESTURE RECOGNITION */
+
 function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-/* CORRECTED CLASSIFY FUNCTION */
 function classify(lm) {
   const handSize = Math.max(distance(lm[5], lm[17]), 0.001);
 
@@ -550,43 +568,24 @@ function classify(lm) {
   const thumbIndex = distance(lm[4], lm[8]) / handSize;
   const thumbMiddle = distance(lm[4], lm[12]) / handSize;
 
-  // CONFIRM: recognise the OK sign before volume gestures.
-  if (thumbIndex < 0.38 && middle && ring && pinky) {
+  // CONFIRM: OK sign, with the other three fingers extended.
+  if (thumbIndex < 0.32 && middle && ring && pinky) {
     return "CONFIRM";
   }
 
-  // Volume gestures only when the other fingers are folded.
-  if (thumbIndex < 0.32 && !middle && !ring && !pinky) {
-    return "VOLUME_UP";
-  }
-
-  if (thumbMiddle < 0.32 && !index && !ring && !pinky) {
-    return "VOLUME_DOWN";
-  }
+  // Volume gestures.
+  if (thumbIndex < 0.32) return "VOLUME_UP";
+  if (thumbMiddle < 0.32) return "VOLUME_DOWN";
 
   if (index && !middle && !ring && !pinky) return "INDEX";
   if (index && middle && !ring && !pinky) return "TWO";
   if (index && middle && ring && !pinky) return "THREE";
+  if (index && middle && ring && pinky && !thumbExtended) return "FOUR";
+  if (index && middle && ring && pinky && thumbExtended) return "OPEN_PALM";
 
-  if (index && middle && ring && pinky && !thumbExtended) {
-    return "FOUR";
-  }
-
-  if (index && middle && ring && pinky && thumbExtended) {
-    return "OPEN_PALM";
-  }
-
-  if (!index && !middle && !ring && !pinky && thumbExtended) {
-    return "THUMB";
-  }
-
-  if (!index && !middle && !ring && !pinky && !thumbExtended) {
-    return "FIST";
-  }
-
-  if (!index && !middle && !ring && pinky && !thumbExtended) {
-    return "PINKY";
-  }
+  if (!index && !middle && !ring && !pinky && thumbExtended) return "THUMB";
+  if (!index && !middle && !ring && !pinky && !thumbExtended) return "FIST";
+  if (!index && !middle && !ring && pinky && !thumbExtended) return "PINKY";
 
   return "UNKNOWN";
 }
@@ -652,6 +651,7 @@ function sendPoseAction(gesture) {
 }
 
 /* EARTH PINCH ZOOM */
+
 function handleEarthZoom(lm, now) {
   if (currentMode !== "BROWSER" || browserTarget !== "EARTH") {
     previousPinchDistance = null;
@@ -683,7 +683,48 @@ function handleEarthZoom(lm, now) {
   }
 }
 
+/* SLOW CONTINUOUS MOVEMENT */
+
+function getContinuousCommand(gesture) {
+  if (currentMode === "YOUTUBE") {
+    return ({
+      INDEX:"MOVE_UP",
+      PINKY:"MOVE_DOWN",
+      THREE:"MOVE_LEFT",
+      FOUR:"MOVE_RIGHT"
+    })[gesture] || "";
+  }
+
+  if (currentMode === "BROWSER") {
+    return ({
+      INDEX:"MOVE_UP",
+      TWO:"MOVE_DOWN",
+      THREE:"MOVE_LEFT",
+      FOUR:"MOVE_RIGHT"
+    })[gesture] || "";
+  }
+
+  return "";
+}
+
+function startSlowMovement(command) {
+  stopContinuousMovement();
+  repeatCommand = command;
+
+  // First movement step happens after the 3-second hold.
+  sendYouTubeGestureCommand(command);
+
+  repeatTimer = setInterval(() => {
+    if (repeatCommand) {
+      sendYouTubeGestureCommand(repeatCommand);
+    }
+  }, MOVE_REPEAT_MS);
+
+  say("Slow movement active. Show OK/Confirm or remove your hand to stop.");
+}
+
 /* MEDIAPIPE RESULTS */
+
 function onResults(results) {
   canvas.width = cameraEl.videoWidth || 640;
   canvas.height = cameraEl.videoHeight || 480;
@@ -698,7 +739,7 @@ function onResults(results) {
   }
 
   if (window.drawConnectors && window.HAND_CONNECTIONS) {
-    drawConnectors(ctx, lm, HAND_CONNECTIONS, {
+    drawConnectors(ctx, lm, window.HAND_CONNECTIONS, {
       color:"#35d5ff", lineWidth:3
     });
     drawLandmarks(ctx, lm, {
@@ -711,41 +752,68 @@ function onResults(results) {
 
   const now = Date.now();
 
-  if (gesture === "OPEN_PALM" && !enabled) {
-    enabled = true;
-    stateEl.textContent = currentMode + " - GESTURE ACTIVE";
-    resetTracking();
-    say("Gesture controls activated.");
-    return;
-  }
-
-  if (!enabled) return;
-
-  if (currentMode === "BROWSER" && browserTarget === "EARTH") {
-    handleEarthZoom(lm, now);
-  }
-
   if (gesture === "UNKNOWN") {
-    lastPose = "";
-    poseFired = false;
+    resetTracking();
     return;
   }
 
+  // A new gesture always resets the timer and stops the previous movement.
   if (gesture !== lastPose) {
+    resetTracking();
     lastPose = gesture;
     poseSince = now;
-    poseFired = false;
     return;
   }
 
-  if (poseFired || now - poseSince < 500 || now - lastAction < 700) return;
+  // Wait for a continuous 3-second hold.
+  if (now - poseSince < GESTURE_HOLD_MS) return;
 
-  poseFired = true;
-  lastAction = now;
-  sendPoseAction(gesture);
+  // Open palm activates the system after 3 seconds.
+  if (!enabled) {
+    if (gesture === "OPEN_PALM") {
+      enabled = true;
+      stateEl.textContent = currentMode + " - GESTURE ACTIVE";
+      resetTracking();
+      say("Gesture controls activated. Each command needs a 3-second hold.");
+    }
+    return;
+  }
+
+  // Confirm changes the pose, so the previous movement has already stopped.
+  // After the 3-second Confirm hold, select the highlighted item where supported.
+  if (gesture === "CONFIRM") {
+    if (!poseFired) {
+      poseFired = true;
+
+      if (currentMode === "BROWSER" && browserTarget === "EARTH") {
+        say("Earth movement stopped.");
+      } else {
+        sendPoseAction(gesture);
+      }
+    }
+    return;
+  }
+
+  // Navigation continues slowly while the same gesture is held.
+  const movement = getContinuousCommand(gesture);
+
+  if (movement) {
+    if (!poseFired) {
+      poseFired = true;
+      startSlowMovement(movement);
+    }
+    return;
+  }
+
+  // All other commands run once per hold.
+  if (!poseFired) {
+    poseFired = true;
+    sendPoseAction(gesture);
+  }
 }
 
 /* CAMERA */
+
 async function startCamera() {
   if (stream || cameraStarting) return;
   cameraStarting = true;
@@ -754,6 +822,7 @@ async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error("Camera API unavailable. Use HTTPS and a supported browser.");
     }
+
     if (!window.Hands || !window.Camera) {
       throw new Error("MediaPipe did not load. Check your internet connection.");
     }
@@ -793,7 +862,7 @@ async function startCamera() {
 
     cameraStatus.textContent = "CAMERA ACTIVE";
     stateEl.textContent = "CAMERA ACTIVE";
-    say("Camera ready. Show an open palm to activate controls.");
+    say("Camera ready. Show an open palm for 3 seconds to activate controls.");
 
   } catch(error) {
     console.error(error);
@@ -810,6 +879,8 @@ async function startCamera() {
 }
 
 function stopCamera() {
+  stopContinuousMovement();
+
   if (camera) {
     camera.stop();
     camera = null;
@@ -840,7 +911,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 renderSlide();
-console.info("NEXUS AI V9.0 loaded.");
+console.info("NEXUS AI V10.0 loaded.");
 </script>
 </body>
 </html>
