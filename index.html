@@ -529,8 +529,7 @@ function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-
-
+/* CORRECTED CLASSIFY FUNCTION */
 function classify(lm) {
   const handSize = Math.max(distance(lm[5], lm[17]), 0.001);
 
@@ -551,30 +550,46 @@ function classify(lm) {
   const thumbIndex = distance(lm[4], lm[8]) / handSize;
   const thumbMiddle = distance(lm[4], lm[12]) / handSize;
 
-  // CONFIRM: OK sign, with the other three fingers extended.
-  if (thumbIndex < 0.32 && middle && ring && pinky) {
+  // CONFIRM: recognise the OK sign before volume gestures.
+  if (thumbIndex < 0.38 && middle && ring && pinky) {
     return "CONFIRM";
   }
 
-  // Volume gestures.
-  if (thumbIndex < 0.32) return "VOLUME_UP";
-  if (thumbMiddle < 0.32) return "VOLUME_DOWN";
+  // Volume gestures only when the other fingers are folded.
+  if (thumbIndex < 0.32 && !middle && !ring && !pinky) {
+    return "VOLUME_UP";
+  }
 
-  // Other gestures.
+  if (thumbMiddle < 0.32 && !index && !ring && !pinky) {
+    return "VOLUME_DOWN";
+  }
+
   if (index && !middle && !ring && !pinky) return "INDEX";
   if (index && middle && !ring && !pinky) return "TWO";
   if (index && middle && ring && !pinky) return "THREE";
-  if (index && middle && ring && pinky && !thumbExtended) return "FOUR";
-  if (index && middle && ring && pinky && thumbExtended) return "OPEN_PALM";
 
-  if (!index && !middle && !ring && !pinky && thumbExtended) return "THUMB";
-  if (!index && !middle && !ring && !pinky && !thumbExtended) return "FIST";
-  if (!index && !middle && !ring && pinky && !thumbExtended) return "PINKY";
+  if (index && middle && ring && pinky && !thumbExtended) {
+    return "FOUR";
+  }
+
+  if (index && middle && ring && pinky && thumbExtended) {
+    return "OPEN_PALM";
+  }
+
+  if (!index && !middle && !ring && !pinky && thumbExtended) {
+    return "THUMB";
+  }
+
+  if (!index && !middle && !ring && !pinky && !thumbExtended) {
+    return "FIST";
+  }
+
+  if (!index && !middle && !ring && pinky && !thumbExtended) {
+    return "PINKY";
+  }
 
   return "UNKNOWN";
 }
-
-
 
 function sendPoseAction(gesture) {
   if (currentMode === "HOME") {
