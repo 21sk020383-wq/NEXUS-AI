@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXUS AI V10.0</title>
+<title>NEXUS AI V10.1</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -92,7 +92,7 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
 <header>
   <div>
     <div class="logo">NEXUS AI</div>
-    <small>GESTURE CONTROL INTERFACE 10.0</small>
+    <small>GESTURE CONTROL INTERFACE 10.1</small>
   </div>
   <div id="state">SYSTEM STANDBY</div>
 </header>
@@ -115,7 +115,7 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
   <button class="primary" id="start">START CAMERA</button>
   <button class="danger" id="stop">STOP CAMERA</button>
 
-  <div id="message">Start the camera and show an open palm for 3 seconds to activate controls.</div>
+  <div id="message">Start the camera and show an open palm to activate controls. Movement gestures need a 3-second hold.</div>
 
   <h2 style="margin-top:22px">GESTURE GUIDE</h2>
   <div class="gestureGuide">
@@ -202,9 +202,10 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
   <div id="presentationPanel" class="modePanel">
     <h2>PRESENTATION MODE</h2>
     <div class="gestureGuide">
-      Index — Next slide<br>
-      Two fingers — Previous slide<br>
-      OK sign — Start<br>
+      Index — Next slide (immediate)<br>
+      Two fingers — Previous slide (immediate)<br>
+      Thumb / Pinky / Three / Four — Slow movement in linked presentations after a 3-second hold<br>
+      OK sign — Start / Confirm (immediate)<br>
       Fist — Exit
     </div>
 
@@ -244,7 +245,7 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
 </div>
 </main>
 
-<footer>NEXUS AI V10.0 | SLOW GESTURE CONTROL INTERFACE</footer>
+<footer>NEXUS AI V10.1 | SLOW GESTURE CONTROL INTERFACE</footer>
 
 <script>
 "use strict";
@@ -323,11 +324,19 @@ function say(message) {
 }
 
 function stopContinuousMovement() {
+  const wasMoving = repeatTimer !== null || repeatCommand !== "";
+
   if (repeatTimer !== null) {
     clearInterval(repeatTimer);
     repeatTimer = null;
   }
+
   repeatCommand = "";
+
+  // Stop page-level movement immediately when the pose changes or tracking ends.
+  if (wasMoving) {
+    sendYouTubeGestureCommand("STOP_MOVEMENT");
+  }
 }
 
 function resetTracking() {
@@ -413,13 +422,7 @@ function openMode(mode) {
 function openMusicPlaylist() {
   showMode("MUSIC");
   sendYouTubeGestureCommand("OPEN_YOUTUBE", MUSIC_PLAYLIST);
-  say("Opening your playlist and starting Track 1.");
-
-  setTimeout(() => {
-    if (currentMode === "MUSIC") {
-      sendYouTubeGestureCommand("TOGGLE_PLAY");
-    }
-  }, 3000);
+  say("Opening your music playlist. Use Play/Pause if playback does not start automatically.");
 }
 
 function openBrowser(command, mode) {
@@ -645,7 +648,14 @@ function sendPoseAction(gesture) {
   if (currentMode === "PRESENTATION") {
     if (gesture === "INDEX") presentationNext();
     else if (gesture === "TWO") presentationPrevious();
-    else if (gesture === "CONFIRM") presentationStart();
+    else if (gesture === "CONFIRM") {
+      if (presentationType === "LINK") {
+        sendYouTubeGestureCommand("SELECT");
+        say("Selected the highlighted presentation item where supported.");
+      } else {
+        presentationStart();
+      }
+    }
     else if (gesture === "FIST") presentationExit();
   }
 }
@@ -704,6 +714,17 @@ function getContinuousCommand(gesture) {
     })[gesture] || "";
   }
 
+  // Linked presentations: these gestures move the highlighted page item.
+  // Slide Next/Previous remain immediate one-shot commands.
+  if (currentMode === "PRESENTATION" && presentationType === "LINK") {
+    return ({
+      THUMB:"MOVE_UP",
+      PINKY:"MOVE_DOWN",
+      THREE:"MOVE_LEFT",
+      FOUR:"MOVE_RIGHT"
+    })[gesture] || "";
+  }
+
   return "";
 }
 
@@ -735,6 +756,7 @@ function onResults(results) {
   if (!lm) {
     gestureEl.textContent = "NO HAND DETECTED";
     resetTracking();
+    previousPinchDistance = null;
     return;
   }
 
@@ -747,17 +769,19 @@ function onResults(results) {
     });
   }
 
+  const now = Date.now();
   const gesture = classify(lm);
   gestureEl.textContent = gesture.replaceAll("_", " ");
 
-  const now = Date.now();
+  // Earth zoom is distance-based, so check it on every camera frame.
+  handleEarthZoom(lm, now);
 
   if (gesture === "UNKNOWN") {
     resetTracking();
     return;
   }
 
-  // A new gesture always resets the timer and stops the previous movement.
+  // A changed pose immediately stops any previous continuous movement.
   if (gesture !== lastPose) {
     resetTracking();
     lastPose = gesture;
@@ -765,27 +789,24 @@ function onResults(results) {
     return;
   }
 
-  // Wait for a continuous 3-second hold.
-  if (now - poseSince < GESTURE_HOLD_MS) return;
-
-  // Open palm activates the system after 3 seconds.
+  // Activation is immediate and does not use the movement hold timer.
   if (!enabled) {
-    if (gesture === "OPEN_PALM") {
+    if (gesture === "OPEN_PALM" && !poseFired) {
       enabled = true;
+      poseFired = true;
       stateEl.textContent = currentMode + " - GESTURE ACTIVE";
-      resetTracking();
-      say("Gesture controls activated. Each command needs a 3-second hold.");
+      say("Gesture controls activated. Normal commands work immediately; movement starts after a 3-second hold.");
     }
     return;
   }
 
-  // Confirm changes the pose, so the previous movement has already stopped.
-  // After the 3-second Confirm hold, select the highlighted item where supported.
+  // Confirm is immediate. Pose-change handling above stops movement first.
   if (gesture === "CONFIRM") {
     if (!poseFired) {
       poseFired = true;
 
       if (currentMode === "BROWSER" && browserTarget === "EARTH") {
+        stopContinuousMovement();
         say("Earth movement stopped.");
       } else {
         sendPoseAction(gesture);
@@ -794,18 +815,19 @@ function onResults(results) {
     return;
   }
 
-  // Navigation continues slowly while the same gesture is held.
+  // Only directional/repeating movement gestures need an uninterrupted
+  // 3-second hold. Movement then repeats slowly until the pose changes.
   const movement = getContinuousCommand(gesture);
 
   if (movement) {
-    if (!poseFired) {
+    if (!poseFired && now - poseSince >= GESTURE_HOLD_MS) {
       poseFired = true;
       startSlowMovement(movement);
     }
     return;
   }
 
-  // All other commands run once per hold.
+  // One-shot actions run once as soon as the pose is stable.
   if (!poseFired) {
     poseFired = true;
     sendPoseAction(gesture);
@@ -862,7 +884,7 @@ async function startCamera() {
 
     cameraStatus.textContent = "CAMERA ACTIVE";
     stateEl.textContent = "CAMERA ACTIVE";
-    say("Camera ready. Show an open palm for 3 seconds to activate controls.");
+    say("Camera ready. Show an open palm to activate controls.");
 
   } catch(error) {
     console.error(error);
@@ -911,7 +933,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 renderSlide();
-console.info("NEXUS AI V10.0 loaded.");
+console.info("NEXUS AI V10.1 loaded.");
 </script>
 </body>
 </html>
