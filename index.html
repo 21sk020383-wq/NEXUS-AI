@@ -449,29 +449,56 @@ function classify(lm){
   return "UNKNOWN";
 }
 
+
 function sendPoseAction(gesture){
   if(currentMode==="HOME"){
     if(gesture==="TWO")openMode("YOUTUBE");
-    else if(gesture==="VOLUME_UP")openMode("MUSIC");
+    else if(gesture==="THREE")openMode("MUSIC");
     else if(gesture==="FOUR")openMode("PRESENTATION");
     else if(gesture==="INDEX")openBrowser("OPEN_GOOGLE","GOOGLE");
     else if(gesture==="THUMB")openBrowser("OPEN_CANVA","CANVA");
     else if(gesture==="CONFIRM")openBrowser("OPEN_EARTH","EARTH");
     return;
   }
+
   if(currentMode==="YOUTUBE"){
-    const commands={INDEX:"MOVE_UP",PINKY:"MOVE_DOWN",THREE:"MOVE_LEFT",FOUR:"MOVE_RIGHT",TWO:"NEXT",THUMB:"PREVIOUS",VOLUME_UP:"VOLUME_UP",VOLUME_DOWN:"VOLUME_DOWN",OPEN_PALM:"TOGGLE_PLAY",CONFIRM:"SELECT"};
+    const commands={
+      INDEX:"MOVE_UP",
+      PINKY:"MOVE_DOWN",
+      THREE:"MOVE_LEFT",
+      FOUR:"MOVE_RIGHT",
+      TWO:"NEXT",
+      THUMB:"PREVIOUS",
+      VOLUME_UP:"VOLUME_UP",
+      VOLUME_DOWN:"VOLUME_DOWN",
+      OPEN_PALM:"TOGGLE_PLAY",
+      CONFIRM:"SELECT"
+    };
     if(commands[gesture])sendYouTubeGestureCommand(commands[gesture]);
     return;
   }
+
   if(currentMode==="BROWSER"){
-    const commands={INDEX:"MOVE_UP",TWO:"MOVE_DOWN",THREE:"MOVE_LEFT",FOUR:"MOVE_RIGHT"};
+    const commands={
+      INDEX:"MOVE_UP",
+      TWO:"MOVE_DOWN",
+      THREE:"MOVE_LEFT",
+      FOUR:"MOVE_RIGHT"
+    };
     if(commands[gesture])sendYouTubeGestureCommand(commands[gesture]);
-    else if(gesture==="CONFIRM"&&browserTarget!=="EARTH")sendYouTubeGestureCommand("SELECT");
+    else if(gesture==="CONFIRM"&&browserTarget!=="EARTH")
+      sendYouTubeGestureCommand("SELECT");
     return;
   }
+
   if(currentMode==="MUSIC"){
-    const commands={TWO:"NEXT",THUMB:"PREVIOUS",VOLUME_UP:"VOLUME_UP",VOLUME_DOWN:"VOLUME_DOWN",OPEN_PALM:"TOGGLE_PLAY"};
+    const commands={
+      TWO:"NEXT",
+      THUMB:"PREVIOUS",
+      VOLUME_UP:"VOLUME_UP",
+      VOLUME_DOWN:"VOLUME_DOWN",
+      OPEN_PALM:"TOGGLE_PLAY"
+    };
     if(commands[gesture])sendYouTubeGestureCommand(commands[gesture]);
   }
 }
