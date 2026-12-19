@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -413,42 +414,83 @@ function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 
 function classify(lm){
   const handSize=Math.max(distance(lm[5],lm[17]),0.001);
+
   function extended(tip,pip){
-    return distance(lm[tip],lm[0])>distance(lm[pip],lm[0])+handSize*0.10;
+    return distance(lm[tip],lm[0])>
+      distance(lm[pip],lm[0])+handSize*0.10;
   }
-  const index=extended(8,6),middle=extended(12,10),ring=extended(16,14),pinky=extended(20,18);
+
+  const index=extended(8,6);
+  const middle=extended(12,10);
+  const ring=extended(16,14);
+  const pinky=extended(20,18);
+
   const thumbSideSpread=distance(lm[4],lm[5])/handSize;
   const thumbTipToWrist=distance(lm[4],lm[0]);
   const thumbJointToWrist=distance(lm[3],lm[0]);
-  const thumbExtended=thumbSideSpread>0.48&&thumbTipToWrist>thumbJointToWrist+handSize*0.035;
-  const thumbFolded=thumbSideSpread<0.43||thumbTipToWrist<=thumbJointToWrist+handSize*0.02;
+
+  const thumbExtended=
+    thumbSideSpread>0.48&&
+    thumbTipToWrist>thumbJointToWrist+handSize*0.035;
+
+  const thumbFolded=
+    thumbSideSpread<0.43||
+    thumbTipToWrist<=thumbJointToWrist+handSize*0.02;
+
   const thumbIndex=distance(lm[4],lm[8])/handSize;
   const thumbMiddle=distance(lm[4],lm[12])/handSize;
+
   const allFolded=!index&&!middle&&!ring&&!pinky;
 
-  // Recognise a closed hand before pinch gestures to reduce accidental Music activation.
+  // Closed hand and thumb gestures
   if(allFolded){
     if(thumbExtended){
       const thumbVertical=lm[4].y-lm[2].y;
-      if(thumbVertical< -0.055)return "THUMB_UP";
-      if(thumbVertical>0.055)return "THUMB_DOWN";
+      if(thumbVertical < -0.055)return "THUMB_UP";
+      if(thumbVertical > 0.055)return "THUMB_DOWN";
       return "THUMB";
     }
     return "FIST";
   }
 
-  if(index&&middle&&ring&&pinky&&thumbExtended)return "OPEN_PALM";
-  if(index&&middle&&ring&&pinky&&thumbFolded)return "FOUR";
-  if(thumbIndex<0.32&&middle&&ring&&pinky)return "CONFIRM";
-  if(thumbIndex<0.32)return "VOLUME_UP";
-  if(thumbMiddle<0.32)return "VOLUME_DOWN";
-  if(index&&!middle&&!ring&&!pinky)return "INDEX";
-  if(index&&middle&&!ring&&!pinky)return "TWO";
-  if(index&&middle&&ring&&!pinky)return "THREE";
-  if(!index&&!middle&&!ring&&pinky&&!thumbExtended)return "PINKY";
+  // Open palm
+  if(index&&middle&&ring&&pinky&&thumbExtended)
+    return "OPEN_PALM";
+
+  // Four fingers
+  if(index&&middle&&ring&&pinky&&thumbFolded)
+    return "FOUR";
+
+  // MUSIC: three fingers with pinky folded.
+  // IMPORTANT: check before pinch detection.
+  if(index&&middle&&ring&&!pinky)
+    return "THREE";
+
+  // GOOGLE EARTH: OK sign.
+  if(thumbIndex<0.32&&middle&&ring&&pinky)
+    return "CONFIRM";
+
+  // Pinch gestures
+  if(thumbIndex<0.32)
+    return "VOLUME_UP";
+
+  if(thumbMiddle<0.32)
+    return "VOLUME_DOWN";
+
+  // One finger
+  if(index&&!middle&&!ring&&!pinky)
+    return "INDEX";
+
+  // Two fingers
+  if(index&&middle&&!ring&&!pinky)
+    return "TWO";
+
+  // Pinky only
+  if(!index&&!middle&&!ring&&pinky&&!thumbExtended)
+    return "PINKY";
+
   return "UNKNOWN";
 }
-
 
 function sendPoseAction(gesture){
   if(currentMode==="HOME"){
@@ -566,8 +608,6 @@ function onResults(results){
   const gesture=classify(lm);
   gestureEl.textContent=gesture.replaceAll("_"," ");
 
-  // In presentation mode, the OK sign stops the repeat timer without
-  // requiring the hand to be removed first.
   if(gesture==="CONFIRM"&&currentMode==="PRESENTATION"){
     if(gesture!==lastPose){
       lastPose=gesture;poseSince=now;poseFired=false;
@@ -597,7 +637,6 @@ function onResults(results){
     resetTracking();lastPose=gesture;poseSince=now;return;
   }
 
-  // Fist must remain stable for two seconds. It is ignored on HOME.
   if(gesture==="FIST"){
     const heldSeconds=(now-poseSince)/1000;
     if(!poseFired&&heldSeconds>=FIST_HOLD_SECONDS){
@@ -617,9 +656,6 @@ function onResults(results){
     return;
   }
 
-  // In presentation mode, a quick gesture changes one slide immediately.
-  // Holding the same gesture for 3 seconds starts repeating independently
-  // of hand visibility. The repeat stops only when the OK sign is shown.
   if(currentMode==="PRESENTATION"&&!isGammaPresentation&&(gesture==="INDEX"||gesture==="TWO")){
     if(!poseFired){
       poseFired=true;
@@ -651,7 +687,7 @@ function onResults(results){
     return;
   }
 
-  if(currentMode==="HOME"&&(gesture==="VOLUME_UP"||gesture==="THUMB")){
+  if(currentMode==="HOME"&&(gesture==="THUMB")){
     if(!poseFired&&(now-poseSince)/1000>=HOME_APP_HOLD_SECONDS){
       poseFired=true;sendPoseAction(gesture);
     }
