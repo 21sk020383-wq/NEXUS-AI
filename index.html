@@ -462,7 +462,6 @@ function classify(lm){
     return "FOUR";
 
   // MUSIC: three fingers with pinky folded.
-  // IMPORTANT: check before pinch detection.
   if(index&&middle&&ring&&!pinky)
     return "THREE";
 
@@ -498,7 +497,8 @@ function sendPoseAction(gesture){
     else if(gesture==="THREE")openMode("MUSIC");
     else if(gesture==="FOUR")openMode("PRESENTATION");
     else if(gesture==="INDEX")openBrowser("OPEN_GOOGLE","GOOGLE");
-    else if(gesture==="THUMB")openBrowser("OPEN_CANVA","CANVA");
+    else if(["THUMB","THUMB_UP","THUMB_DOWN"].includes(gesture))
+      openBrowser("OPEN_CANVA","CANVA");
     else if(gesture==="CONFIRM")openBrowser("OPEN_EARTH","EARTH");
     return;
   }
@@ -687,7 +687,9 @@ function onResults(results){
     return;
   }
 
-  if(currentMode==="HOME"&&(gesture==="THUMB")){
+  // Canva: hold any recognised thumb direction for 1.5 seconds on HOME.
+  if(currentMode==="HOME"&&
+     ["THUMB","THUMB_UP","THUMB_DOWN"].includes(gesture)){
     if(!poseFired&&(now-poseSince)/1000>=HOME_APP_HOLD_SECONDS){
       poseFired=true;sendPoseAction(gesture);
     }
