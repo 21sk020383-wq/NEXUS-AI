@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -155,7 +154,7 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
 
   <div id="presentationPanel" class="modePanel">
     <h2>PRESENTATION MODE</h2>
-    <div class="gestureGuide">
+    <div class="gestureGuide" id="presentationGestureGuide">
       Index — Quick show: next slide; hold 3 seconds: continuous next<br>
       Two fingers — Quick show: previous slide; hold 3 seconds: continuous previous<br>
       OK sign — Stop continuous slide movement<br>
@@ -222,7 +221,7 @@ let stream=null,hands=null,camera=null,enabled=false;
 let currentMode="HOME",browserTarget="",lastPose="",poseSince=0,poseFired=false;
 let repeatTimer=null,repeatCommand="";
 let earthZoomDirection="",earthZoomDirectionSince=0,earthZoomTimer=null,earthZoomCommand="";
-let slideIndex=0,presentationType="DEFAULT";
+let slideIndex=0,presentationType="DEFAULT",isGammaPresentation=false;
 let presentationRepeatTimer=null,presentationRepeatCommand="";
 let cameraStarting=false;
 
@@ -394,9 +393,18 @@ function loadPresentation(){
     const url=new URL(rawURL);
     if(url.protocol!=="https:")throw new Error("Only HTTPS links are supported.");
     presentationType="LINK";
+    isGammaPresentation=url.hostname==="gamma.app"||url.hostname.endsWith(".gamma.app");
+    if(isGammaPresentation){
+      document.getElementById("presentationGestureGuide").innerHTML=
+        "Index finger — Scroll UP<br>Two fingers — Scroll DOWN<br>OK sign — Stop scrolling<br>Fist — Hold 2 seconds to exit";
+      document.getElementById("presentationStatus").textContent="Gamma opened. Index scrolls up; two fingers scroll down.";
+    }else{
+      document.getElementById("presentationGestureGuide").innerHTML=
+        "Index — Quick show: next slide; hold 3 seconds: continuous next<br>Two fingers — Quick show: previous slide; hold 3 seconds: continuous previous<br>OK sign — Stop continuous slide movement<br>Fist — Hold 2 seconds to exit";
+      document.getElementById("presentationStatus").textContent="Presentation opened in target window. Gesture support depends on the website.";
+    }
     sendYouTubeGestureCommand("OPEN_PRESENTATION",url.href);
-    document.getElementById("presentationStatus").textContent="Presentation opened in target window. Gesture support depends on the website.";
-    say("Opening presentation beside NEXUS.");
+    say(isGammaPresentation?"Opening Gamma. Index scrolls up; two fingers scroll down.":"Opening presentation beside NEXUS.");
   }catch(error){say(error.message||"Invalid presentation link.");}
 }
 
@@ -499,7 +507,10 @@ function handleEarthZoom(gesture,now){
 function getContinuousCommand(gesture){
   if(currentMode==="YOUTUBE")return ({INDEX:"MOVE_UP",PINKY:"MOVE_DOWN",THREE:"MOVE_LEFT",FOUR:"MOVE_RIGHT"})[gesture]||"";
   if(currentMode==="BROWSER")return ({INDEX:"MOVE_UP",TWO:"MOVE_DOWN",THREE:"MOVE_LEFT",FOUR:"MOVE_RIGHT"})[gesture]||"";
-  if(currentMode==="PRESENTATION"&&presentationType==="LINK")return ({THUMB:"MOVE_UP",PINKY:"MOVE_DOWN",THREE:"MOVE_LEFT",FOUR:"MOVE_RIGHT"})[gesture]||"";
+  if(currentMode==="PRESENTATION"&&presentationType==="LINK"){
+    if(isGammaPresentation)return ({INDEX:"MOVE_UP",TWO:"MOVE_DOWN"})[gesture]||"";
+    return ({THUMB:"MOVE_UP",PINKY:"MOVE_DOWN",THREE:"MOVE_LEFT",FOUR:"MOVE_RIGHT"})[gesture]||"";
+  }
   return "";
 }
 
@@ -582,7 +593,7 @@ function onResults(results){
   // In presentation mode, a quick gesture changes one slide immediately.
   // Holding the same gesture for 3 seconds starts repeating independently
   // of hand visibility. The repeat stops only when the OK sign is shown.
-  if(currentMode==="PRESENTATION"&&(gesture==="INDEX"||gesture==="TWO")){
+  if(currentMode==="PRESENTATION"&&!isGammaPresentation&&(gesture==="INDEX"||gesture==="TWO")){
     if(!poseFired){
       poseFired=true;
       if(gesture==="INDEX")presentationNext();
@@ -606,7 +617,8 @@ function onResults(results){
 
   const movement=getContinuousCommand(gesture);
   if(movement){
-    if(!poseFired&&(now-poseSince)/1000>=GESTURE_HOLD_SECONDS){
+    const movementHoldMs=isGammaPresentation?650:GESTURE_HOLD_SECONDS*1000;
+    if(!poseFired&&now-poseSince>=movementHoldMs){
       poseFired=true;startSlowMovement(movement);
     }
     return;
